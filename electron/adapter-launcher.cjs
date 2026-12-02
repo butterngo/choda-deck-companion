@@ -218,7 +218,12 @@ class AdapterBootError extends Error {
 // Spawns the adapter and resolves { child, port } once its boot line appears
 // on stderr, or rejects with AdapterBootError if it exits/times out first —
 // the caller (main.cjs) turns that into the visible error state (AC-7).
-function spawnAdapter({ entry, dataDir, nodePath, modelDir, port = "0", env = process.env, spawnFn = spawn } = {}) {
+//
+// TASK-3599 — `appVersion` (main.cjs passes app.getVersion()) reaches the adapter
+// as CHODA_COMPANION_VERSION, which POST /improve/:ws/run stamps on each run
+// record so the Improve screen can say "UI changed since last run". A standalone
+// adapter has no such env and records null.
+function spawnAdapter({ entry, dataDir, nodePath, modelDir, appVersion, port = "0", env = process.env, spawnFn = spawn } = {}) {
   const child = spawnFn(process.execPath, [entry], {
     env: {
       // File-based sync config first (defaults); a real process.env wins over it
@@ -229,6 +234,7 @@ function spawnAdapter({ entry, dataDir, nodePath, modelDir, port = "0", env = pr
       ...(dataDir ? { CHODA_DATA_DIR: dataDir } : {}),
       ...(nodePath ? { NODE_PATH: nodePath } : {}),
       ...(modelDir ? { CHODA_EMBEDDING_MODEL_DIR: modelDir } : {}),
+      ...(appVersion ? { CHODA_COMPANION_VERSION: appVersion } : {}),
       // process.execPath is the ELECTRON binary in a packaged app, not plain
       // node — without this, spawning it just launches a second Electron
       // instance (which quits immediately, exit code 0) instead of running

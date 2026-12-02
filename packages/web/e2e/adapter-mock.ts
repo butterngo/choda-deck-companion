@@ -12,7 +12,9 @@ export async function mockAdapter(page: Page, fixtures: Fixtures): Promise<void>
     "/sync/health": { loopAlive: true, lastPullAgeSec: 1, jwtState: "none", reachable: true },
     ...fixtures,
   };
-  await page.route("**/api/**", (route: Route) => {
+  // Match on the PATH, not a "**/api/**" glob: that glob also caught Vite's own
+  // module requests under src/shared/api/ and 404'd them, so the app never booted.
+  await page.route((url) => url.pathname.startsWith("/api/"), (route: Route) => {
     const url = new URL(route.request().url());
     const key = url.pathname.replace(/^\/api/, "") + url.search;
     const body = routes[key] ?? routes[url.pathname.replace(/^\/api/, "")];

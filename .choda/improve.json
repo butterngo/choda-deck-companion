@@ -2,15 +2,15 @@
   "mode": "manual",
   "url": "http://localhost:5173",
   "pages": [
-    "/#/sync",
-    "/#/projects",
-    "/#/activity"
+    "/#/today",
+    "/#/decide",
+    "/#/runs"
   ],
   "flows": [
     {
-      "name": "search-to-task",
-      "steps": "Open Search, type a query, see the task hit, open the task",
-      "spec": "packages/web/e2e/search-to-task.spec.ts"
+      "name": "decide-approve",
+      "steps": "Open Decide, approve a pending item, see it leave the list",
+      "spec": "packages/web/e2e/decide-approve.spec.ts"
     }
   ],
   "criteria": [
@@ -21,28 +21,28 @@
       "target": "100%"
     },
     {
-      "name": "/projects load (LCP)",
+      "name": "/runs load (LCP)",
       "by": "auto",
-      "measure": "lcp:/#/projects",
+      "measure": "lcp:/#/runs",
       "target": "< 1500 ms"
     },
     {
-      "name": "Console errors",
+      "name": "Console errors on Decide",
       "by": "auto",
-      "measure": "console:/#/projects",
+      "measure": "console:/#/decide",
       "target": 0
     },
     {
-      "name": "UI scannable",
+      "name": "Today scannable",
       "by": "agent",
-      "measure": "Can the projects page be scanned at a glance: clear hierarchy, no clutter, status readable without hovering",
+      "measure": "Can /#/today be scanned at a glance: what to work on next is obvious, clear hierarchy, no clutter, status readable without hovering",
       "target": "≥ 4/5"
     },
     {
-      "name": "Search → open task flow",
+      "name": "Decide → approve flow",
       "by": "auto",
-      "measure": "flow:search-to-task",
-      "target": "pass, ≤ 4 steps"
+      "measure": "flow:decide-approve",
+      "target": "pass, ≤ 3 steps"
     }
   ],
   "model": "sonnet",

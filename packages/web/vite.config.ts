@@ -32,9 +32,18 @@ function resolveDevBridgeToken(): string | undefined {
 }
 const DEV_BRIDGE_TOKEN = resolveDevBridgeToken();
 
+// TASK-3599 — the app version the UI was built as (src/shared/lib/app-version.ts).
+// The ROOT package.json: it is what electron-builder stamps and app.getVersion() returns.
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+
 export default defineConfig({
   base: "/",
   plugins: [react()],
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+  },
   build: {
     outDir: "dist",
     sourcemap: true,
