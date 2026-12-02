@@ -15,6 +15,13 @@ vi.mock("../../shared/hooks/use-health", () => ({
   }),
 }));
 vi.mock("../../shared/hooks/use-pending", () => ({ usePending: () => ({ items: [] }) }));
+// TASK-3598 — the Runs badge and the route-manifest banner, the Shell's other
+// two queries.
+vi.mock("../../features/runs/hooks/use-runs", () => ({
+  useRuns: () => ({ data: undefined }),
+  haltedCount: () => undefined,
+}));
+vi.mock("../../shared/hooks/use-adapter-manifest", () => ({ useMissingRoutes: () => [] }));
 
 const { Shell } = await import("../Shell");
 
@@ -37,6 +44,7 @@ describe("Shell theme control", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  // TASK-3598 — Capture is a rail entry now, so it still precedes the foot.
   it("sits in the sidebar, after Search and Capture, when expanded", () => {
     localStorage.setItem("sidebar-collapsed", "false");
     renderShell();
