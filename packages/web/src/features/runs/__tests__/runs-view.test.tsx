@@ -648,7 +648,8 @@ describe("RunsView test report", () => {
     checks: [check("a", true), check("b", true), check("c", true), check("broken", false), check("d", true), check("e", true)],
     data: ["zz_test_TASK-10_1"],
   };
-  const REPORT_TEXT = "---\ngoal: \"TASK-10\"\n---\n\n# Test report — TASK-10\n";
+  const REPORT_TEXT =
+    "---\ngoal: \"TASK-10\"\n---\n\n# Test report — TASK-10\n\n| check | ok |\n|---|---|\n| manifest | yes |\n";
   let docCalls: string[] = [];
 
   function serveReport(report: RunReport | null): void {
@@ -751,7 +752,11 @@ describe("RunsView test report", () => {
     await openTab();
     fireEvent.click(await screen.findByRole("button", { name: "Open full report" }));
     const dialog = await screen.findByTestId("run-report-dialog");
-    expect((await within(dialog).findByTestId("run-report-text")).textContent).toBe(REPORT_TEXT);
+    // TASK-3614 — the report renders as markdown: heading and table, frontmatter dropped.
+    const shown = await within(dialog).findByTestId("run-report-text");
+    expect(within(shown).getByRole("heading", { level: 1 }).textContent).toBe("Test report — TASK-10");
+    expect(within(shown).getByRole("table")).toBeTruthy();
+    expect(shown.textContent).not.toContain("goal:");
     expect(docCalls).toEqual([expect.stringContaining("/workspace-docs/main/docs/reports/task-10-test-report.md")]);
     fireEvent.click(within(dialog).getByTestId("fullscreen-close"));
     fireEvent.click(screen.getByRole("button", { name: "Open full report" }));
@@ -898,6 +903,22 @@ describe("RunsView deploy checklist", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Open" }));
     const dialog = await screen.findByTestId("deploy-file-dialog");
     expect((await within(dialog).findByTestId("deploy-file-text")).textContent).toBe(SQL);
+  });
+
+  it("TASK-3614: a .md file renders as markdown, a .sql file stays in a <pre>, and Copy writes the raw text", async () => {
+    const writeText = spyClipboard();
+    const md: DeployItem = { key: "manual:md", phase: "after", kind: "manual", title: "Read the notes", why: "From ## Deploy", workspaceId: null, file: "docs/deploy/notes.md" };
+    serveDeploy({ ...DEPLOY, items: [...ITEMS, md] });
+    await openDeploy();
+    fireEvent.click(within(await screen.findByTestId("deploy-item-manual:md")).getByRole("button", { name: "Open" }));
+    const mdDialog = await screen.findByTestId("deploy-file-dialog");
+    expect((await within(mdDialog).findByTestId("deploy-file-text")).tagName).toBe("DIV");
+    fireEvent.click(within(mdDialog).getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith(SQL);
+    fireEvent.click(within(mdDialog).getByTestId("fullscreen-close"));
+    fireEvent.click(within(await screen.findByTestId("deploy-item-sql:docs/deploy/sql/x-all.sql")).getByRole("button", { name: "Open" }));
+    const sqlDialog = await screen.findByTestId("deploy-file-dialog");
+    expect((await within(sqlDialog).findByTestId("deploy-file-text")).tagName).toBe("PRE");
   });
 
   it("AC-7: Copy in that dialog writes the full text to the clipboard", async () => {

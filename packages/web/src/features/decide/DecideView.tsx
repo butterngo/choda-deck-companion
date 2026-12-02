@@ -19,6 +19,7 @@ import { ErrorState } from "../../shared/components/state/ErrorState";
 import { EmptyState } from "../../shared/components/state/EmptyState";
 import { Skeleton } from "../../shared/components/state/Skeleton";
 import { PanelLink } from "../../shared/components/DetailPanel";
+import { CaptureMarkdown } from "../../shared/components/CaptureMarkdown";
 
 const btn =
   "rounded-md border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 text-[12.5px] hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50";
@@ -37,9 +38,10 @@ function Row({ item }: { item: PendingItem }): React.JSX.Element {
     >
       <details>
         <summary className="cursor-pointer text-sm font-medium">{item.title || item.id}</summary>
-        <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] text-zinc-600 dark:text-zinc-300">
-          {item.content}
-        </p>
+        {/* TASK-3614 — inbox items are markdown (headings, lists, tables). */}
+        <div className="mt-1.5 text-[12.5px] text-zinc-600 dark:text-zinc-300">
+          <CaptureMarkdown>{item.content}</CaptureMarkdown>
+        </div>
       </details>
       <p className="mt-1 text-[11px] text-zinc-400">
         {item.id} · {item.createdAt.slice(0, 10)}

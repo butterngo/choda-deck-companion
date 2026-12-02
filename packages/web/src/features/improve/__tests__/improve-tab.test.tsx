@@ -5,7 +5,7 @@
 // would actually have received: method, path and body.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { HealthView } from "../../../shared/hooks/use-health";
@@ -115,6 +115,17 @@ describe("ImproveTab (TASK-2359)", () => {
     mount();
     await screen.findByTestId("improve-tab");
     expect(seen[0]).toMatchObject({ method: "GET", url: `/api/improve/${WS}` });
+  });
+
+  it("TASK-3614: a proposal's text renders as markdown", async () => {
+    current = overview({
+      proposals: [
+        { id: "INBOX-9001", content: `[improve:${WS}] Make the **count** column readable`, status: "raw", createdAt: "2026-10-10T08:00:00Z" },
+      ],
+    });
+    mount();
+    const card = await screen.findByTestId("improve-proposal-INBOX-9001");
+    expect(within(card).getByText("count").tagName).toBe("STRONG");
   });
 
   it("AC-1: Approve calls POST /improve/:ws/proposals/:id/approve", async () => {
