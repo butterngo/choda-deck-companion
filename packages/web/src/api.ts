@@ -32,8 +32,68 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function fetchHealth(signal?: AbortSignal): Promise<SyncHealth> {
-  return getJson<SyncHealth>("/sync/health", signal);
+export async function fetchHealth(signal?: AbortSignal): Promise<SyncHealth> {
+  try {
+    return await getJson<SyncHealth>("/sync/health", signal);
+  } catch (err) {
+    // The status bar polls this every 10 s, so a failed poll is how the web
+    // learns the adapter connection dropped; the one behind it may be another
+    // bundle, so its route manifest is read again (TASK-3201).
+    resetAdapterManifest();
+    throw err;
+  }
+}
+
+// TASK-3201 — mirror of the adapter's GET /healthz: the ids of every route it
+// serves (`runs.agents`, …), the bundle it was launched from and its pid.
+export interface AdapterManifest {
+  /** null when the adapter predates the manifest: nothing is known, so nothing is refused. */
+  routes: string[] | null;
+  bundle: string | null;
+  pid: number | null;
+}
+
+let manifest: Promise<AdapterManifest> | null = null;
+
+/** Forget the cached manifest; the next guarded call reads /healthz again. */
+export function resetAdapterManifest(): void {
+  manifest = null;
+}
+
+/**
+ * The adapter's route manifest, read once per adapter connection. A failed read
+ * is not cached, so a call made while the adapter is down asks again next time.
+ */
+export function fetchAdapterManifest(): Promise<AdapterManifest> {
+  if (manifest) return manifest;
+  const pending = getJson<Partial<AdapterManifest>>("/healthz").then((body) => ({
+    routes: Array.isArray(body.routes) ? body.routes : null,
+    bundle: typeof body.bundle === "string" ? body.bundle : null,
+    pid: typeof body.pid === "number" ? body.pid : null,
+  }));
+  manifest = pending;
+  pending.catch(() => {
+    if (manifest === pending) manifest = null;
+  });
+  return pending;
+}
+
+/**
+ * Refuse a call the adapter has said it cannot answer. Returns whether the
+ * manifest confirmed the route: true means a 404 from it is the route's own.
+ * An unreadable or pre-manifest /healthz confirms nothing and refuses nothing —
+ * the call goes ahead as it did before the manifest existed.
+ */
+export async function requireRoute(routeId: string): Promise<boolean> {
+  let routes: string[] | null;
+  try {
+    routes = (await fetchAdapterManifest()).routes;
+  } catch {
+    return false;
+  }
+  if (routes === null) return false;
+  if (!routes.includes(routeId)) throw new AdapterRouteMissingError(routeId);
+  return true;
 }
 
 // TASK-1498 — send a captured/pasted image to a NEW conversation via the shared
@@ -301,9 +361,9 @@ export async function fetchWorkspaceDoc(
  *
  * The companion talks to a VENDORED adapter bundle that refreshes only at
  * release (INBOX-1888), so a released app WILL meet an adapter that has never
- * heard of a route added after it was vendored. It answers with the router's own 404, and
- * `/healthz` returns `{ ok: true }` with no capability list — so the BODY is
- * the only signal there is.
+ * heard of a route added after it was vendored. TASK-3201: the adapter's
+ * `/healthz` lists the route ids it serves, and `requireRoute` raises this
+ * error from that list, before the call — `route` is the id, e.g. `runs.agents`.
  *
  * Carried as its own error type for the same reason as BinaryFileError:
  * "your app is behind" and "that symbol has no declaration" are different
@@ -320,7 +380,7 @@ export class AdapterRouteMissingError extends Error {
 /** The other 404: the route exists, the workspace does not. */
 export class UnknownWorkspaceError extends Error {
   constructor(readonly workspaceId: string) {
-    super(`unknown workspace: ${workspaceId}`);
+    super(`no workspace ${workspaceId}`);
     this.name = "UnknownWorkspaceError";
   }
 }
@@ -1356,9 +1416,8 @@ export function signoffConversation(
 
 // TASK-2861 — the Runs screen's Live section: GET /agents (adapter TASK-2855)
 // and GET /processes (TASK-2856). Both are local reads polled while the screen
-// is open. A router-default 404 means the adapter predates the route (gotcha:
-// a new adapter route is invisible to the shipped companion), told apart from
-// the route's own `unknown workspace` 404 by the body.
+// is open. Whether the adapter has the route at all comes from its /healthz
+// manifest (TASK-3201), so a 404 from a confirmed route is the route's own.
 
 export interface LiveAgent {
   sessionId: string;
@@ -1407,32 +1466,29 @@ export class ProcessListTimeoutError extends Error {
   }
 }
 
-async function liveError(res: Response, route: string, workspaceId?: string): Promise<Error> {
+function liveError(res: Response, path: string, confirmed: boolean, workspaceId?: string): Error {
   if (res.status === 504) return new ProcessListTimeoutError();
-  if (res.status === 404) {
-    let error = "";
-    try {
-      error = ((await res.json()) as { error?: string }).error ?? "";
-    } catch {
-      error = "";
-    }
-    if (error.startsWith("unknown workspace")) return new UnknownWorkspaceError(workspaceId ?? "");
-    return new AdapterRouteMissingError(route);
+  // /processes 404s only for a workspace it does not know; trusted only once the
+  // manifest confirmed the route, since an older adapter's 404 says neither.
+  if (res.status === 404 && confirmed && workspaceId !== undefined) {
+    return new UnknownWorkspaceError(workspaceId);
   }
-  return new Error(`GET ${route} failed: ${res.status}`);
+  return new Error(`GET ${path} failed: ${res.status}`);
 }
 
 export async function fetchAgents(signal?: AbortSignal): Promise<AgentsPayload> {
+  const confirmed = await requireRoute("runs.agents");
   const res = await fetch(`${API_BASE}/agents`, { signal });
-  if (!res.ok) throw await liveError(res, "/agents");
+  if (!res.ok) throw liveError(res, "/agents", confirmed);
   const body = (await res.json()) as Partial<AgentsPayload>;
   if (!Array.isArray(body.agents)) throw new Error("unexpected /agents payload");
   return body as AgentsPayload;
 }
 
 export async function fetchProcesses(workspaceId: string, signal?: AbortSignal): Promise<ProcessesPayload> {
+  const confirmed = await requireRoute("runs.processes");
   const res = await fetch(`${API_BASE}/processes?workspaceId=${encodeURIComponent(workspaceId)}`, { signal });
-  if (!res.ok) throw await liveError(res, "/processes", workspaceId);
+  if (!res.ok) throw liveError(res, "/processes", confirmed, workspaceId);
   const body = (await res.json()) as Partial<ProcessesPayload>;
   if (!Array.isArray(body.processes) || !Array.isArray(body.expectedPorts)) {
     throw new Error("unexpected /processes payload");
