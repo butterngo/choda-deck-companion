@@ -1,5 +1,5 @@
 // TASK-1437 — the packaged web UI still calls a same-origin relative `/api`
-// (packages/web/src/config.ts's API_BASE, unchanged — TASK-1159's own build
+// (packages/web/src/shared/api/fetch.ts's API_BASE, unchanged — TASK-1159's own build
 // check fails if that ever becomes absolute/remote). electron.loadFile() can't
 // satisfy that: a file:// origin can't relative-fetch an http:// adapter port.
 // This is the packaged-mode equivalent of Vite's dev proxy: serve the built
@@ -37,7 +37,7 @@ function resolveStaticFile(staticDir, urlPath) {
 
 // TASK-1503 — some adapter routes (POST /capture) are token-gated with
 // x-choda-bridge-token, but the web shell deliberately holds no credential
-// (packages/web/src/config.ts). Inject the token HERE, in the proxy the browser
+// (packages/web/src/shared/api/fetch.ts). Inject the token HERE, in the proxy the browser
 // never sees, so those routes are reachable while the invariant holds. Only on
 // /api proxying, never on static files; never overwrites a token the request
 // already carries (an extension-origin request); absent token → forward as-is

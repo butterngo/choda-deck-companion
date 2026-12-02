@@ -19,15 +19,15 @@
 // the hash carries `?panel=task:<id>` or `?panel=conversation:<id>`.
 
 import { NavLink, Outlet } from "react-router-dom";
-import { useHealth } from "../hooks/use-health";
-import { useSidebar } from "../hooks/use-sidebar";
-import { StatusBar } from "../components/StatusBar";
-import { SidebarNav } from "../components/nav/SidebarNav";
-import { ThemeSwitch } from "../components/nav/ThemeSwitch";
-import { usePending } from "../hooks/use-pending";
-import { RecorderProvider } from "../hooks/use-recorder";
-import { RecordingIndicator } from "../components/RecordingIndicator";
-import { DetailPanel } from "../components/DetailPanel";
+import { useHealth } from "../shared/hooks/use-health";
+import { useSidebar } from "../shared/hooks/use-sidebar";
+import { StatusBar } from "../shared/components/StatusBar";
+import { SidebarNav } from "../shared/components/nav/SidebarNav";
+import { ThemeSwitch } from "../shared/components/nav/ThemeSwitch";
+import { usePending } from "../shared/hooks/use-pending";
+import { RecorderProvider } from "../shared/hooks/use-recorder";
+import { RecordingIndicator } from "../shared/components/RecordingIndicator";
+import { DetailPanel } from "../shared/components/DetailPanel";
 
 export function Shell(): React.JSX.Element {
   const view = useHealth();

@@ -7,14 +7,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-vi.mock("../../hooks/use-health", () => ({
+vi.mock("../../shared/hooks/use-health", () => ({
   useHealth: () => ({
     health: { loopAlive: true, lastPullAgeSec: 1, jwtState: "refresh", reachable: true },
     conn: "connected",
     lastFetchedAgoSec: 1,
   }),
 }));
-vi.mock("../../hooks/use-pending", () => ({ usePending: () => ({ items: [] }) }));
+vi.mock("../../shared/hooks/use-pending", () => ({ usePending: () => ({ items: [] }) }));
 
 const { Shell } = await import("../Shell");
 

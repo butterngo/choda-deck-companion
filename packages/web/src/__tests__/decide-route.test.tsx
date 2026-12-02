@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Outlet, MemoryRouter, useLocation, useRoutes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { SidebarNav } from "../components/nav/SidebarNav";
+import { SidebarNav } from "../shared/components/nav/SidebarNav";
 
 vi.mock("../layouts/Shell", () => ({
   Shell: () => (

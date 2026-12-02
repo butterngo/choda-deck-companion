@@ -12,7 +12,7 @@ import { configDefaults } from "vitest/config";
 const LAPTOP_API = process.env.CHODA_COMPANION_API ?? "http://127.0.0.1:7338";
 
 // TASK-1503 — token-gated adapter routes (POST /capture) need x-choda-bridge-token,
-// but the browser holds no credential (src/config.ts). Inject it in the dev proxy
+// but the browser holds no credential (src/shared/api/fetch.ts). Inject it in the dev proxy
 // (mirrors the Electron static-proxy in prod) so /capture is testable in
 // `pnpm --filter web dev`. Sourced from env: CHODA_BRIDGE_TOKEN, or read from the
 // path in CHODA_BRIDGE_TOKEN_FILE. Absent → no header (gated routes 401 as today).

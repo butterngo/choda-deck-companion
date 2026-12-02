@@ -6,12 +6,11 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import {
   AdapterRouteMissingError,
   UnknownWorkspaceError,
-  fetchAgents,
-  fetchHealth,
-  fetchProcesses,
   requireRoute,
   resetAdapterManifest,
-} from "../api";
+} from "../shared/api/fetch";
+import { fetchAgents, fetchProcesses } from "../features/runs/api";
+import { fetchHealth } from "../shared/api/health";
 
 type Reply = { status: number; body: unknown };
 

@@ -67,7 +67,7 @@
   }
 
   /* TASK-2773 — native controls follow the app's theme, not the OS's. The theme
-     is the `.dark` class (hooks/use-theme.ts), which Chromium cannot see, so a
+     is the `.dark` class (shared/hooks/use-theme.ts), which Chromium cannot see, so a
      <select>'s popup list stayed light while its options inherited
      dark:text-zinc-100: white text on a white list. `color-scheme` tells the
      browser which scheme to draw select popups, scrollbars and date pickers in;
