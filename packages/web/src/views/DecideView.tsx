@@ -9,7 +9,7 @@
 // first sidebar entry and the landing page when something is pending.
 
 import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import type { AttentionSession, PendingItem } from "../api";
 import type { HealthView } from "../hooks/use-health";
 import { usePending, usePendingActions } from "../hooks/use-pending";
@@ -17,6 +17,7 @@ import { useAttention } from "../hooks/use-attention";
 import { ErrorState } from "../components/state/ErrorState";
 import { EmptyState } from "../components/state/EmptyState";
 import { Skeleton } from "../components/state/Skeleton";
+import { PanelLink } from "../components/DetailPanel";
 
 const btn =
   "rounded-md border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 text-[12.5px] hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50";
@@ -46,9 +47,9 @@ function Row({ item }: { item: PendingItem }): React.JSX.Element {
       {created ? (
         <p role="status" className="mt-2 text-[12.5px] text-emerald-700 dark:text-emerald-400">
           Created{" "}
-          <Link to={`/tasks/${encodeURIComponent(created)}`} className="underline">
+          <PanelLink target={{ kind: "task", id: created }} className="underline">
             {created}
-          </Link>
+          </PanelLink>
         </p>
       ) : rejecting ? (
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">

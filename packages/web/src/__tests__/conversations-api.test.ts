@@ -1,9 +1,9 @@
-// TASK-1570 AC-1 — fetchConversations / fetchConversation wire the two adapter
-// routes and return their envelopes. Mirrors the fetchSyncLog contract; the hook
-// (use-conversations) is a thin react-query wrapper over these.
+// TASK-1570 AC-1 — fetchConversation wires GET /conversations/:id and returns
+// its envelope; the hook (use-conversations) is a thin react-query wrapper over
+// it. TASK-3593 removed the list (fetchConversations) with its screen.
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fetchConversation, fetchConversations, type ConversationDetail } from "../api";
+import { fetchConversation, type ConversationDetail } from "../api";
 
 const DETAIL: ConversationDetail = {
   conversation: {
@@ -40,15 +40,6 @@ function stubFetch(payload: unknown): ReturnType<typeof vi.fn> {
   vi.stubGlobal("fetch", fn);
   return fn;
 }
-
-describe("fetchConversations", () => {
-  it("GETs /api/conversations and returns the envelope", async () => {
-    const fetchFn = stubFetch({ conversations: [DETAIL.conversation] });
-    const res = await fetchConversations();
-    expect(fetchFn.mock.calls[0]?.[0]).toBe("/api/conversations");
-    expect(res.conversations).toHaveLength(1);
-  });
-});
 
 describe("fetchConversation", () => {
   it("GETs /api/conversations/:id and returns conversation + messages + participants", async () => {

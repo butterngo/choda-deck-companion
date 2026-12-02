@@ -125,23 +125,24 @@ describe("checkReachability over the REAL app", () => {
   });
 
   it("catches a route whose only link is removed — the INBOX-1875 shape", () => {
-    // Reproduces the released defect against the real router: /tasks/:id
+    // Reproduces the released defect against the real router: a route
     // declared, nothing linking to it. Uses the real route list so it cannot
-    // drift from the app.
+    // drift from the app. (TASK-3593 removed /tasks/:id and /workspace-docs,
+    // the two routes this case was first written against.)
     const { unreachable } = checkReachability(
       routerSource,
-      ['<Link to="/sync">', '<Link to="/projects">'],
+      ['<Link to="/today">', '<Link to="/decide">'],
       DEEP_LINK_ONLY,
     );
-    expect(unreachable).toContain("tasks/:id");
-    expect(unreachable).toContain("workspace-docs");
+    expect(unreachable).toContain("runs");
+    expect(unreachable).toContain("settings/improve");
   });
 
   it("an allowlisted route is excused, and ONLY that one", () => {
-    const { unreachable } = checkReachability(routerSource, ['<Link to="/sync">'], ["tasks/:id"]);
-    expect(unreachable).not.toContain("tasks/:id");
+    const { unreachable } = checkReachability(routerSource, ['<Link to="/today">'], ["runs"]);
+    expect(unreachable).not.toContain("runs");
     // Control: allowlisting one route must not quietly excuse the rest.
-    expect(unreachable).toContain("workspace-docs");
+    expect(unreachable).toContain("settings/improve");
   });
 });
 

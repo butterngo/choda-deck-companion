@@ -10,11 +10,11 @@
 // TASK-2563 — an item row expands in place to its test lines, the test cases
 // its commits added, and each commit's files and diff (Butter, 2026-10-20:
 // "chưa thể hiện được cái test", "thấy được commit và code change"). Mockup:
-// https://claude.ai/artifact/MZcAdez2hWLewKveSrBhsS. The task page, where the
-// translate button is, is one link inside the expansion.
+// https://claude.ai/artifact/MZcAdez2hWLewKveSrBhsS. The task, where the
+// translate button is, is one link inside the expansion (DetailPanel, TASK-3593).
 
 import { useRef, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useQueries } from "@tanstack/react-query";
 import { fetchWorkspaceCommit, fetchWorkspaceDoc } from "../api";
 import type {
@@ -45,6 +45,7 @@ import { ErrorState } from "../components/state/ErrorState";
 import { EmptyState } from "../components/state/EmptyState";
 import { Skeleton } from "../components/state/Skeleton";
 import { RunFlow } from "../components/RunFlow";
+import { PanelLink } from "../components/DetailPanel";
 import { FullscreenOverlay } from "../components/FullscreenOverlay";
 import {
   DeployChecklistTab,
@@ -366,16 +367,17 @@ const ITEM_TABS: { id: ItemTab; label: string }[] = [
   { id: "commits", label: "Commits & diff" },
 ];
 
+// TASK-3593 — opens the task in DetailPanel; the Runs list stays mounted behind it.
 function TaskLink({ id }: { id: string }): React.JSX.Element {
   return (
-    <Link
-      to={`/tasks/${encodeURIComponent(id)}`}
-      state={{ from: { to: "/runs", label: "Runs" } }}
+    <PanelLink
+      target={{ kind: "task", id }}
+      testId={`run-task-link-${id}`}
       className="inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-300 underline"
     >
       <i className="ti ti-clipboard-check" aria-hidden="true" />
       Open task
-    </Link>
+    </PanelLink>
   );
 }
 
@@ -1100,13 +1102,9 @@ function FeatureCard({ feature }: { feature: RunFeature }): React.JSX.Element {
       </span>
       <h3 className="text-sm font-medium">{feature.title}</h3>
       {feature.why && <p className="text-[13px] text-zinc-600 dark:text-zinc-300">{feature.why}</p>}
-      <a
-        href={`#/knowledge?slug=${encodeURIComponent(feature.slug)}`}
-        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-violet-700 hover:underline dark:text-violet-300"
-      >
-        Open feature
-        <i className="ti ti-external-link" aria-hidden="true" />
-      </a>
+      {/* TASK-3593 — "Open feature" linked the Knowledge screen, which was cut;
+          the slug stays visible so the entry can still be found. */}
+      <span className="font-mono text-[11px] text-violet-700/80 dark:text-violet-300/80">{feature.slug}</span>
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, Link } from "react-router-dom";
 import { MeetingsView } from "../MeetingsView";
-import { CaptureView } from "../CaptureView";
+import { routes } from "../../router";
 import { RecorderProvider, useRecorder } from "../../hooks/use-recorder";
 import { Shell } from "../../layouts/Shell";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -160,34 +160,51 @@ describe("TASK-1966 — Shell provides the recorder to every route", () => {
 });
 
 /**
- * The Meeting tab of Capture is the ONLY way into this feature — TASK-1830 rules
- * out a sidebar entry. If this breaks, recording becomes unreachable and nothing
- * else in the suite would notice.
+ * TASK-3593 — Meetings is its own route. It was the Meeting tab of Capture
+ * (TASK-1966, when TASK-1830 ruled out a sidebar entry); the redesign gave it a
+ * route and a sidebar entry, and Capture went back to capture only. Mounted with
+ * the REAL route table, so a route that is missing or swallowed by the catch-all
+ * fails here.
  */
-describe("TASK-1966 — Capture is the way in", () => {
-  function renderCapture(path: string): void {
+describe("TASK-3593 — /meetings is its own screen", () => {
+  function open(path: string): void {
     render(
       withQuery(
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/" element={<Shell />}>
-              <Route path="capture" element={<CaptureView />} />
-            </Route>
+            {routes.map((r, i) => (
+              <Route key={i} path={r.path} element={r.element}>
+                {r.children?.map((c, j) => (
+                  <Route key={j} index={c.index} path={c.path} element={c.element} />
+                ))}
+              </Route>
+            ))}
           </Routes>
         </MemoryRouter>,
       ),
     );
   }
 
-  it("opens on Screenshot by default, with no recorder controls", async () => {
-    renderCapture("/capture");
-    expect((await screen.findByTestId("capture-tab-screenshot")).getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByRole("button", { name: /record meeting/i })).toBeNull();
+  it("/meetings renders MeetingsView: its heading, the recorder and the list", async () => {
+    meetingsBody = [
+      { id: "m-1", startedAt: "2026-09-16T09:00:00.000Z", endedAt: "2026-09-16T09:30:00.000Z", tracks: ["mic"], bytes: 10 },
+    ];
+    open("/meetings");
+    expect(await screen.findByRole("heading", { level: 1, name: "Meetings" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /record meeting/i })).toBeTruthy();
+    expect(await screen.findByTestId("meetings-list")).toBeTruthy();
   });
 
-  it("deep-links to the Meeting tab via ?mode=meeting and shows the recorder", async () => {
-    renderCapture("/capture?mode=meeting");
-    expect((await screen.findByTestId("capture-tab-meeting")).getAttribute("aria-selected")).toBe("true");
-    expect(await screen.findByRole("button", { name: /record meeting/i })).toBeTruthy();
+  it("/capture no longer renders the meetings list, tab or recorder", async () => {
+    meetingsBody = [
+      { id: "m-1", startedAt: "2026-09-16T09:00:00.000Z", endedAt: "2026-09-16T09:30:00.000Z", tracks: ["mic"], bytes: 10 },
+    ];
+    open("/capture?mode=meeting");
+    expect(await screen.findByRole("heading", { level: 1, name: "Capture" })).toBeTruthy();
+    expect(screen.queryByTestId("capture-tab-meeting")).toBeNull();
+    expect(screen.queryByRole("button", { name: /record meeting/i })).toBeNull();
+    // CONTROL for the absence below: give a list the time to arrive if it were mounted.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId("meetings-list")).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { TaskDetail } from "../../api";
 import { TaskDetailPanel } from "../TaskDetailPanel";
-import { NodeDetailDrawer } from "../NodeDetailDrawer";
+import { DetailPanel } from "../DetailPanel";
 
 const TASK: TaskDetail = {
   id: "TASK-1",
@@ -128,13 +128,13 @@ describe("translate button on TaskDetailPanel", () => {
     expect((await screen.findByTestId("translate-status")).textContent).not.toContain("cached");
   });
 
-  it("AC-11: a 501 says Azure AI Foundry is not set up, linking to #/secrets", async () => {
+  it("AC-11: a 501 says Azure AI Foundry is not set up, linking to #/settings/secrets", async () => {
     reply = async () => json(501, { error: "no model configured" });
     mount();
     fireEvent.click(button());
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Azure AI Foundry is not set up");
-    expect(screen.getByRole("link", { name: "Secrets" }).getAttribute("href")?.endsWith("#/secrets")).toBe(true);
+    expect(screen.getByRole("link", { name: "Secrets" }).getAttribute("href")?.endsWith("#/settings/secrets")).toBe(true);
   });
 
   it("AC-12/AC-13: a mangled 502 says why and keeps the English title", async () => {
@@ -145,9 +145,16 @@ describe("translate button on TaskDetailPanel", () => {
     expect(screen.getByText(TASK.title)).toBeTruthy();
   });
 
-  it("AC-14: the graph drawer showing a task node renders the button", async () => {
+  // TASK-3593 — the graph drawer is gone; DetailPanel is where a task opens now.
+  it("AC-14: DetailPanel showing a task renders the button", async () => {
     serve();
-    render(wrap(<NodeDetailDrawer node={{ id: "TASK-1", type: "task" }} onClose={() => {}} />));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/runs?panel=task:TASK-1"]}>
+          <DetailPanel />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
     await waitFor(() => expect(screen.getByRole("button", { name: /Dịch sang tiếng Việt/ })).toBeTruthy());
   });
 });

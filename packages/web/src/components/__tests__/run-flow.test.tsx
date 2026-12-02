@@ -19,10 +19,10 @@ const item = (id: string, deps: string[] = [], over: Partial<RunItem> = {}): Run
   ...over,
 });
 
-let location = { pathname: "", state: null as unknown };
+let location = { pathname: "", search: "" };
 function Probe(): null {
   const l = useLocation();
-  location = { pathname: l.pathname, state: l.state };
+  location = { pathname: l.pathname, search: l.search };
   return null;
 }
 
@@ -31,7 +31,6 @@ function mount(items: RunItem[]): HTMLElement {
     <MemoryRouter initialEntries={["/runs"]}>
       <Routes>
         <Route path="/runs" element={<RunFlow items={items} />} />
-        <Route path="/tasks/:id" element={<p>task</p>} />
       </Routes>
       <Probe />
     </MemoryRouter>,
@@ -69,11 +68,14 @@ describe("RunFlow", () => {
     expect(box(c, "A")?.getAttribute("data-state")).toBe("in-progress");
   });
 
-  it("AC-6/AC-7: clicking a box opens /tasks/<id> with from.to = /runs", () => {
+  // TASK-3593 — a box opens the task in DetailPanel: same path, panel param set,
+  // and the flow itself stays mounted.
+  it("AC-6/AC-7: clicking a box sets panel=task:<id> and stays on /runs", () => {
     const c = mount(CHAIN);
     fireEvent.click(box(c, "B")!);
-    expect(location.pathname).toBe("/tasks/B");
-    expect((location.state as { from?: { to?: string } } | null)?.from?.to).toBe("/runs");
+    expect(location.pathname).toBe("/runs");
+    expect(location.search).toBe("?panel=task:B");
+    expect(box(c, "B")).not.toBeNull();
   });
 
   it("AC-8: a cycle renders both boxes and finishes", () => {

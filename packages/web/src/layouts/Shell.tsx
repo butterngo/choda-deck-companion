@@ -14,6 +14,9 @@
 // `group-data-*` variants; the `rail:` breakpoint classes stay exactly as they
 // were, because the manual state layers on top of the automatic one rather than
 // replacing it.
+//
+// TASK-3593 — DetailPanel sits to the right of <main> and renders nothing until
+// the hash carries `?panel=task:<id>` or `?panel=conversation:<id>`.
 
 import { NavLink, Outlet } from "react-router-dom";
 import { useHealth } from "../hooks/use-health";
@@ -24,6 +27,7 @@ import { ThemeSwitch } from "../components/nav/ThemeSwitch";
 import { usePending } from "../hooks/use-pending";
 import { RecorderProvider } from "../hooks/use-recorder";
 import { RecordingIndicator } from "../components/RecordingIndicator";
+import { DetailPanel } from "../components/DetailPanel";
 
 export function Shell(): React.JSX.Element {
   const view = useHealth();
@@ -86,18 +90,8 @@ export function Shell(): React.JSX.Element {
         <div className="flex-none border-t border-zinc-200 dark:border-zinc-800">
           <StatusBar view={view} />
           <div className="flex flex-col rail:flex-row rail:group-data-[collapsed=true]/shell:flex-col gap-1.5 px-1.5 rail:px-2.5 rail:group-data-[collapsed=true]/shell:px-1.5 pb-2.5">
-            {/* Actions, not places — these two stopped being tabs. Search keeps
-                a control until the ⌘K palette lands; without one, /search would
-                be unreachable. */}
-            <NavLink
-              to="/search"
-              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              <i className="ti ti-search" aria-hidden="true" title="Search" />
-              <span className="sr-only rail:not-sr-only rail:group-data-[collapsed=true]/shell:sr-only">
-                Search
-              </span>
-            </NavLink>
+            {/* An action, not a place. Search sat beside it until TASK-3593
+                removed the Search screen. */}
             <NavLink
               to="/capture"
               className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
@@ -108,7 +102,7 @@ export function Shell(): React.JSX.Element {
               </span>
             </NavLink>
           </div>
-          {/* TASK-2482 — below Search and Capture. `sidebar.collapsed` already
+          {/* TASK-2482 — below Capture. `sidebar.collapsed` already
               folds in the viewport, so the rail gets the one-button form. */}
           <div className="px-1.5 rail:px-2.5 rail:group-data-[collapsed=true]/shell:px-1.5 pb-2.5 flex flex-col">
             <ThemeSwitch collapsed={sidebar.collapsed} />
@@ -135,6 +129,11 @@ export function Shell(): React.JSX.Element {
         <RecordingIndicator />
         <Outlet context={view} />
       </main>
+
+      {/* TASK-3593 — a task or conversation over any screen, opened by the
+          `panel` query param. A sibling of <main>, not a route, so the list
+          the reader came from stays mounted beside it. */}
+      <DetailPanel />
     </div>
     </RecorderProvider>
   );
