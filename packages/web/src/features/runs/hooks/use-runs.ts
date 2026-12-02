@@ -21,3 +21,12 @@ export function useRuns(): RunsState {
   });
   return { data: q.data, isLoading: q.isLoading, isError: q.isError };
 }
+
+/**
+ * TASK-3598 — the Runs badge: runs whose `state` is `halted`, the same bucket as
+ * the screen's Halted chip. Undefined while the list is unknown, so the badge
+ * stays absent rather than claiming zero.
+ */
+export function haltedCount(data: RunsPayload | undefined): number | undefined {
+  return data?.runs.filter((r) => r.state === "halted").length;
+}

@@ -17,8 +17,13 @@
 //
 // TASK-3593 — DetailPanel sits to the right of <main> and renders nothing until
 // the hash carries `?panel=task:<id>` or `?panel=conversation:<id>`.
+//
+// TASK-3598 — the rail of system-design §5: Capture moved from the foot into the
+// rail, Runs got a halted badge, and a banner over <main> names any route id the
+// connected adapter lacks (§7). The Shell reads the same query keys the Decide
+// and Runs screens poll (usePending, useRuns), so the badges add no second poll.
 
-import { NavLink, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { useHealth } from "../shared/hooks/use-health";
 import { useSidebar } from "../shared/hooks/use-sidebar";
 import { StatusBar } from "../shared/components/StatusBar";
@@ -28,11 +33,15 @@ import { usePending } from "../shared/hooks/use-pending";
 import { RecorderProvider } from "../shared/hooks/use-recorder";
 import { RecordingIndicator } from "../shared/components/RecordingIndicator";
 import { DetailPanel } from "../shared/components/DetailPanel";
+import { AdapterBanner } from "../shared/components/AdapterBanner";
+import { haltedCount, useRuns } from "../features/runs/hooks/use-runs";
+import { ALL_REQUIRED_ROUTES } from "../feature-routes";
 
 export function Shell(): React.JSX.Element {
   const view = useHealth();
   const sidebar = useSidebar();
   const pending = usePending();
+  const runs = useRuns();
 
   // TASK-1966 — the recorder wraps the whole frame, not a view. A MediaRecorder
   // owned by a view dies when that view unmounts, which is every navigation.
@@ -82,28 +91,16 @@ export function Shell(): React.JSX.Element {
           </button>
         </div>
 
-        <SidebarNav counts={{ decide: pending.items.length }} />
+        <SidebarNav counts={{ decide: pending.items.length, runs: haltedCount(runs.data) }} />
 
         {/* Health is ambient status, so it lives at the foot of the chrome
             rather than as a full-width strip across the app. A banner over the
             content is reserved for something you should act on. */}
         <div className="flex-none border-t border-zinc-200 dark:border-zinc-800">
           <StatusBar view={view} />
-          <div className="flex flex-col rail:flex-row rail:group-data-[collapsed=true]/shell:flex-col gap-1.5 px-1.5 rail:px-2.5 rail:group-data-[collapsed=true]/shell:px-1.5 pb-2.5">
-            {/* An action, not a place. Search sat beside it until TASK-3593
-                removed the Search screen. */}
-            <NavLink
-              to="/capture"
-              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              <i className="ti ti-camera" aria-hidden="true" title="Capture" />
-              <span className="sr-only rail:not-sr-only rail:group-data-[collapsed=true]/shell:sr-only">
-                Capture
-              </span>
-            </NavLink>
-          </div>
-          {/* TASK-2482 — below Capture. `sidebar.collapsed` already
-              folds in the viewport, so the rail gets the one-button form. */}
+          {/* TASK-2482 — `sidebar.collapsed` already folds in the viewport, so
+              the rail gets the one-button form. Capture sat above it until
+              TASK-3598 made it a rail entry. */}
           <div className="px-1.5 rail:px-2.5 rail:group-data-[collapsed=true]/shell:px-1.5 pb-2.5 flex flex-col">
             <ThemeSwitch collapsed={sidebar.collapsed} />
           </div>
@@ -127,6 +124,7 @@ export function Shell(): React.JSX.Element {
         {/* TASK-1966 — above the outlet so it is on every view. Renders nothing
             unless a recording is live. */}
         <RecordingIndicator />
+        <AdapterBanner required={ALL_REQUIRED_ROUTES} />
         <Outlet context={view} />
       </main>
 

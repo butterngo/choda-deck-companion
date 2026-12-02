@@ -16,6 +16,23 @@ import { MeetingsView } from "./features/meetings/MeetingsView";
 import { LandingRedirect } from "./layouts/LandingRedirect";
 import { SecretsView } from "./features/secrets/SecretsView";
 import { ImproveView } from "./features/improve/ImproveView";
+import { RouteGate } from "./shared/components/RouteGate";
+import { FEATURE_ROUTES } from "./feature-routes";
+
+// TASK-3598 — each screen behind its own route ids (system-design §7): an
+// adapter whose /healthz manifest lacks one renders that screen's
+// capability-gap state while the others work normally.
+function gated(
+  feature: keyof typeof FEATURE_ROUTES,
+  title: string,
+  view: React.JSX.Element,
+): React.JSX.Element {
+  return (
+    <RouteGate title={title} routes={FEATURE_ROUTES[feature]}>
+      {view}
+    </RouteGate>
+  );
+}
 
 // Exported so a test can mount the REAL route table in a memory router — the
 // only way to prove a path is not swallowed by the catch-all below. The hash
@@ -27,17 +44,17 @@ export const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { index: true, element: <LandingRedirect /> },
-      { path: "today", element: <TodayView /> },
-      { path: "decide", element: <DecideView /> },
+      { path: "today", element: gated("today", "Today", <TodayView />) },
+      { path: "decide", element: gated("decide", "Needs your decision", <DecideView />) },
       // TASK-2532 — what each loop run finished, tested and left for Butter.
-      { path: "runs", element: <RunsView /> },
-      { path: "capture", element: <CaptureView /> },
+      { path: "runs", element: gated("runs", "Runs", <RunsView />) },
+      { path: "capture", element: gated("capture", "Capture", <CaptureView />) },
       // TASK-3593 — was the Meeting tab of Capture.
-      { path: "meetings", element: <MeetingsView /> },
+      { path: "meetings", element: gated("meetings", "Meetings", <MeetingsView />) },
       // Quick copy / view of each workspace's sensitive_information/ files.
-      { path: "settings/secrets", element: <SecretsView /> },
+      { path: "settings/secrets", element: gated("secrets", "Secrets", <SecretsView />) },
       // TASK-3593 — was a tab on the (removed) workspace page.
-      { path: "settings/improve", element: <ImproveView /> },
+      { path: "settings/improve", element: gated("improve", "Improve", <ImproveView />) },
       { path: "*", element: <Navigate to="/today" replace /> },
     ],
   },

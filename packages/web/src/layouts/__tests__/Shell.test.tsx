@@ -39,6 +39,41 @@ describe("SidebarNav", () => {
     expect(screen.queryByRole("button", { name: /knowledge/i })).toBeNull();
   });
 
+  // TASK-3598 AC-1 — the system-design §5 rail, in order: the five screens,
+  // then the Settings group with Secrets and Improve at the bottom.
+  it("renders Today, Decide, Runs, Capture, Meetings in order, then Settings with Secrets, Improve", () => {
+    const { container } = nav("/today");
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual([
+      "Today",
+      "Decide",
+      "Runs",
+      "Capture",
+      "Meetings",
+      "Secrets",
+      "Improve",
+    ]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/today",
+      "/decide",
+      "/runs",
+      "/capture",
+      "/meetings",
+      "/settings/secrets",
+      "/settings/improve",
+    ]);
+    // The Settings label heads the group holding exactly Secrets and Improve,
+    // and that group comes after Meetings.
+    const label = screen.getByText("Settings");
+    const group = label.parentElement as HTMLElement;
+    expect(within(group).getAllByRole("link").map((l) => l.textContent)).toEqual(["Secrets", "Improve"]);
+    const meetings = screen.getByRole("link", { name: "Meetings" });
+    expect(meetings.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Pushed to the bottom of the rail's flex column.
+    expect(group.className).toMatch(/\bmt-auto\b/);
+    expect(container.querySelector("nav")?.className).toMatch(/\bflex-col\b/);
+  });
+
   it("points Secrets and Improve at their settings paths", () => {
     nav("/today");
     expect(screen.getByRole("link", { name: /Secrets/ }).getAttribute("href")).toBe("/settings/secrets");
@@ -147,9 +182,13 @@ describe("TASK-1830 — the sidebar does not grow", () => {
     // TASK-3593 — the redesign cut (system-design §5): Projects, Conversations,
     // Assistant, Knowledge, Vault, Graph and Sync are gone; Meetings left the
     // Capture page for its own entry; Secrets and Improve moved under Settings.
+    //
+    // TASK-3598 — Capture is a rail entry (system-design §5), not a foot button:
+    // the same eight destinations as before, one of them moved into SidebarNav.
     nav("/today");
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href")).sort()).toEqual([
+      "/capture",
       "/decide",
       "/meetings",
       "/runs",
