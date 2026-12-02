@@ -5,7 +5,7 @@
 // would actually have received: method, path and body.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { HealthView } from "../../../shared/hooks/use-health";
@@ -86,12 +86,13 @@ function serve(): void {
   });
 }
 
-function mount(): void {
+function mount(appVersion?: string | null): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const props = appVersion === undefined ? {} : { appVersion };
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ImproveTab workspaceId={WS} />
+        <ImproveTab workspaceId={WS} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -213,6 +214,50 @@ describe("ImproveTab (TASK-2359)", () => {
     expect(screen.getByTestId("improve-criterion-UI scannable").textContent).toContain("3.5/5");
     // The commit changed between the two days, so the trend marks the second one.
     expect(screen.getAllByTestId("trend-marker").length).toBeGreaterThan(0);
+  });
+
+  describe("UI changed since last run (TASK-3599)", () => {
+    const run = (appVersion: string | null) => ({
+      runId: "r1",
+      ws: WS,
+      startedAt: "2026-12-01T09:00:00Z",
+      endedAt: "2026-12-01T09:10:00Z",
+      exitCode: 0,
+      appVersion,
+    });
+
+    it("shows when the app (0.24.0) is newer than the latest run's appVersion (0.23.0)", async () => {
+      current = overview({ runs: [run("0.23.0")], lastRunAppVersion: "0.23.0" });
+      mount("0.24.0");
+      expect((await screen.findByTestId("improve-ui-changed")).textContent).toContain(
+        "UI changed since last run",
+      );
+    });
+
+    it("is hidden when the versions are equal", async () => {
+      current = overview({ runs: [run("0.24.0")], lastRunAppVersion: "0.24.0" });
+      mount("0.24.0");
+      await screen.findByTestId("improve-tab");
+      expect(screen.queryByText("UI changed since last run")).toBeNull();
+    });
+
+    it("is hidden when either version is unknown", async () => {
+      current = overview({ runs: [run(null)], lastRunAppVersion: null });
+      mount("0.24.0");
+      await screen.findByTestId("improve-tab");
+      expect(screen.queryByTestId("improve-ui-changed")).toBeNull();
+      cleanup();
+      current = overview({ runs: [run("0.23.0")], lastRunAppVersion: "0.23.0" });
+      mount(null);
+      await screen.findByTestId("improve-tab");
+      expect(screen.queryByTestId("improve-ui-changed")).toBeNull();
+    });
+
+    it("falls back to runs[0].appVersion from an adapter without lastRunAppVersion", async () => {
+      current = overview({ runs: [run("0.23.0")] });
+      mount("0.24.0");
+      expect(await screen.findByTestId("improve-ui-changed")).toBeTruthy();
+    });
   });
 
   it("an unreachable adapter is not shown as 'not enabled'", () => {

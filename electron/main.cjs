@@ -102,7 +102,7 @@ if (!app.requestSingleInstanceLock()) {
     let apiPort;
     let dataDirWarning;
     try {
-      const spawned = spawnAdapter({ entry, dataDir, nodePath, modelDir });
+      const spawned = spawnAdapter({ entry, dataDir, nodePath, modelDir, appVersion: app.getVersion() });
       adapterChild = spawned.child;
       dataDirWarning = spawned.dataDirWarning;
       apiPort = await spawned.portPromise;

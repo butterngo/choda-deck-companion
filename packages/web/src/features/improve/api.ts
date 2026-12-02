@@ -70,6 +70,8 @@ export interface ImproveRun {
   startedAt: string;
   endedAt: string | null;
   exitCode: number | null;
+  /** TASK-3599 — the app version that started the run; null/absent when unknown. */
+  appVersion?: string | null;
 }
 
 export interface ImproveProposal {
@@ -94,6 +96,8 @@ export interface ImproveOverview {
   scorecards: ImproveScorecard[];
   /** Newest first. */
   runs: ImproveRun[];
+  /** TASK-3599 — the newest run's appVersion (null when unknown). Absent from older adapters. */
+  lastRunAppVersion?: string | null;
   rejected: RejectedIdea[];
   proposals: ImproveProposal[];
 }

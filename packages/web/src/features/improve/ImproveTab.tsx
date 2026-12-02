@@ -27,6 +27,7 @@ import { ErrorState } from "../../shared/components/state/ErrorState";
 import { EmptyState } from "../../shared/components/state/EmptyState";
 import { Skeleton } from "../../shared/components/state/Skeleton";
 import { ImproveSettings } from "./ImproveSettings";
+import { APP_VERSION, isNewerVersion } from "../../shared/lib/app-version";
 
 const MODES: { mode: ImproveMode; label: string }[] = [
   { mode: "off", label: "Off" },
@@ -74,15 +75,33 @@ function proposalText(ws: string, content: string): string {
   return content.startsWith(tag) ? content.slice(tag.length).trim() : content;
 }
 
+/**
+ * TASK-3599 — the app was updated since the newest run, so its scores describe an
+ * older UI. Hidden when either version is unknown: no claim without both sides.
+ */
+function UiChanged({ appVersion, lastRunVersion }: { appVersion: string | null; lastRunVersion: string | null }): React.JSX.Element | null {
+  if (!isNewerVersion(appVersion, lastRunVersion)) return null;
+  return (
+    <p data-testid="improve-ui-changed" role="status" className="text-[12px] text-amber-700 dark:text-amber-400">
+      <i className="ti ti-refresh-alert" aria-hidden="true" /> UI changed since last run
+      <span className="ml-1 text-zinc-500">
+        (v{lastRunVersion} → v{appVersion})
+      </span>
+    </p>
+  );
+}
+
 function ControlBar({
   ws,
   config,
   overview,
+  appVersion,
   onSettings,
 }: {
   ws: string;
   config: ImproveConfig;
   overview: ImproveOverview;
+  appVersion: string | null;
   onSettings: () => void;
 }): React.JSX.Element {
   const actions = useImproveActions(ws);
@@ -139,6 +158,7 @@ function ControlBar({
           </button>
         </span>
       </div>
+      <UiChanged appVersion={appVersion} lastRunVersion={overview.lastRunAppVersion ?? last?.appVersion ?? null} />
       {actions.saveConfig.isError && (
         <p role="alert" className="text-[12px] text-red-600">{(actions.saveConfig.error as Error).message}</p>
       )}
@@ -437,7 +457,14 @@ function History({ overview }: { overview: ImproveOverview }): React.JSX.Element
   );
 }
 
-export function ImproveTab({ workspaceId }: { workspaceId: string }): React.JSX.Element {
+export function ImproveTab({
+  workspaceId,
+  appVersion = APP_VERSION,
+}: {
+  workspaceId: string;
+  /** The running app's version; defaults to the build's (shared/lib/app-version). */
+  appVersion?: string | null;
+}): React.JSX.Element {
   const health = useOutletContext<HealthView>();
   const { overview, isLoading, isError } = useImprove(workspaceId);
   const [settings, setSettings] = useState(false);
@@ -475,7 +502,13 @@ export function ImproveTab({ workspaceId }: { workspaceId: string }): React.JSX.
 
   return (
     <div data-testid="improve-tab" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-6">
-      <ControlBar ws={workspaceId} config={config} overview={overview} onSettings={() => setSettings(true)} />
+      <ControlBar
+        ws={workspaceId}
+        config={config}
+        overview={overview}
+        appVersion={appVersion}
+        onSettings={() => setSettings(true)}
+      />
       <Proposals ws={workspaceId} overview={overview} />
       <Scorecard ws={workspaceId} config={config} overview={overview} />
       <Screenshots ws={workspaceId} overview={overview} />

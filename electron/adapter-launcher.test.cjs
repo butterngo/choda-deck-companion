@@ -176,6 +176,16 @@ describe("spawnAdapter", () => {
     expect(devSpawnFn.mock.calls[0][2].env.CHODA_EMBEDDING_MODEL_DIR).toBeUndefined();
   });
 
+  it("passes CHODA_COMPANION_VERSION only when an appVersion is given (TASK-3599)", () => {
+    const spawnFn = vi.fn(() => fakeChild());
+    spawnAdapter({ entry: "x.cjs", spawnFn, env: {}, appVersion: "0.24.0" });
+    expect(spawnFn.mock.calls[0][2].env.CHODA_COMPANION_VERSION).toBe("0.24.0");
+
+    const bareSpawnFn = vi.fn(() => fakeChild());
+    spawnAdapter({ entry: "x.cjs", spawnFn: bareSpawnFn, env: {} });
+    expect(bareSpawnFn.mock.calls[0][2].env.CHODA_COMPANION_VERSION).toBeUndefined();
+  });
+
   it("passes CHODA_COMPANION_PORT=0 by default so the OS picks a free port (avoids the legacy-service collision)", () => {
     const child = fakeChild();
     const spawnFn = vi.fn(() => child);
