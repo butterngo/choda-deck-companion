@@ -33,7 +33,7 @@ export function extractRoutes(routerSource: string): string[] {
  *
  *   to="/projects"                                  plain string
  *   to={`/tasks/${encodeURIComponent(id)}`}         template literal
- *   href={`#/workspace-docs?workspaceId=…`}         raw anchor, hash-prefixed
+ *   href={`#/settings/improve?ws=…`}                raw anchor, hash-prefixed
  *
  * The third form matters and is easy to miss: react-router's <Link> adds the
  * `#` itself, but a plain <a> in a hash-routed app has to carry it.

@@ -60,7 +60,7 @@ export function FileDiff({
   /**
    * TASK-1794 — opening a file is now a message to the pane, not a navigation.
    *
-   * This used to be a <Link> to /workspace-docs, which is a top-level route
+   * This used to be a <Link> to the workspace docs screen, a top-level route
    * OUTSIDE the workspace with no back control at all. The file now opens where
    * the reader already is, so the component reports the intent and the view
    * decides — which also lets it keep the commit around.

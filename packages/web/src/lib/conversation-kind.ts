@@ -3,7 +3,7 @@
 //
 // Measured against the live store: of the threads on screen, the majority were
 // `Screenshot from http://localhost:3000/tung-nike-store/remote-workflow/automation`
-// or `GET https://graph.microsoft.com/v1.0/users/hngo1@mantu.com/photo/$value`.
+// or a `GET` of a Microsoft Graph user-photo URL.
 // Rendered as plain truncated titles they drown the handful of real
 // discussions, which are the only threads anyone reads.
 //

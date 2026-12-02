@@ -1,4 +1,5 @@
-// TASK-2359 — the improve loop (TASK-2352) for one workspace, as a workspace tab.
+// TASK-2359 — the improve loop (TASK-2352) for one workspace. TASK-3593 moved it
+// from a workspace tab to its own screen, /settings/improve (ImproveView).
 //
 // Everything here is read from GET /improve/:ws (choda-deck TASK-2357). The
 // numbers come from `choda-deck improve measure` and the agent scores from the
@@ -33,12 +34,6 @@ const MODES: { mode: ImproveMode; label: string }[] = [
   { mode: "scheduled", label: "Scheduled" },
 ];
 
-const MODE_DOT: Record<ImproveMode, string> = {
-  off: "bg-zinc-300 dark:bg-zinc-600",
-  manual: "bg-blue-500",
-  scheduled: "bg-emerald-500",
-};
-
 const BY_LABEL: Record<ImproveCriterionScore["by"], string> = {
   auto: "Tự động",
   agent: "Agent",
@@ -48,20 +43,6 @@ const BY_LABEL: Record<ImproveCriterionScore["by"], string> = {
 const btn =
   "rounded-md border border-zinc-200 dark:border-zinc-700 px-2.5 py-1 text-[12.5px] hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-50";
 const heading = "mb-2 text-[11px] uppercase tracking-wide text-zinc-400";
-
-/** The dot beside the tab label. Renders nothing until the mode is known. */
-export function ImproveModeDot({ workspaceId }: { workspaceId: string }): React.JSX.Element | null {
-  const { overview } = useImprove(workspaceId);
-  const mode = overview?.config?.mode;
-  if (!mode) return null;
-  return (
-    <span
-      data-testid={`improve-mode-dot-${mode}`}
-      aria-label={`improve loop: ${mode}`}
-      className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${MODE_DOT[mode]}`}
-    />
-  );
-}
 
 function formatValue(c: ImproveCriterionScore): string {
   const v = c.value;

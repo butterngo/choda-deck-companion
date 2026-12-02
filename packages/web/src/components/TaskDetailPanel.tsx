@@ -1,4 +1,4 @@
-// Task detail for the graph node panel — title, status/priority, blockers,
+// Task detail for DetailPanel (TASK-3593) — title, status/priority, blockers,
 // labels, and the raw markdown body (Context / Acceptance / …). The caller
 // fetches the task via useTask.
 //
@@ -117,7 +117,7 @@ export function TaskDetailPanel({ task }: { task: TaskDetail }): React.JSX.Eleme
           {tr.status === 501 ? (
             <>
               Azure AI Foundry is not set up. Add the endpoint and key in{" "}
-              <a href="#/secrets" className="underline">
+              <a href="#/settings/secrets" className="underline">
                 Secrets
               </a>
               , then try again.

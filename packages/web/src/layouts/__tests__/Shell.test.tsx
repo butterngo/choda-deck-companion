@@ -6,7 +6,7 @@
 // scroll.
 
 import { describe, it, expect } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { SidebarNav } from "../../components/nav/SidebarNav";
 import { StatusBar } from "../../components/StatusBar";
@@ -23,60 +23,30 @@ function nav(path: string, counts?: Parameters<typeof SidebarNav>[0]["counts"]) 
 }
 
 describe("SidebarNav", () => {
-  it("renders the three groups from the design note", () => {
-    nav("/projects");
-    expect(screen.getByText("Work")).toBeInTheDocument();
-    expect(screen.getByText("System")).toBeInTheDocument();
-    // Knowledge is a parent control, not a group label.
-    expect(screen.getByRole("button", { name: /knowledge/i })).toBeInTheDocument();
-
-    for (const label of ["Projects", "Conversations", "Graph", "Sync"]) {
+  // TASK-3593 — the cut left two groups: the top group (Today, decide, Runs,
+  // Meetings) and Settings. The Knowledge section and its roll-up count went
+  // with the Knowledge and Vault screens.
+  it("renders the top group and the Settings group", () => {
+    nav("/today");
+    expect(screen.getByText("Settings")).toBeInTheDocument();
+    for (const label of ["Today", "Runs", "Meetings", "Secrets", "Improve"]) {
       expect(screen.getByRole("link", { name: new RegExp(label, "i") })).toBeInTheDocument();
     }
+    // CONTROL: the cut screens have no entry.
+    for (const label of ["Projects", "Conversations", "Graph", "Sync", "Vault", "Assistant"]) {
+      expect(screen.queryByRole("link", { name: new RegExp(label, "i") })).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: /knowledge/i })).toBeNull();
   });
 
-  it("rolls the parent count up from its children rather than hard-coding it", () => {
-    // The discriminator: a hard-coded parent count passes any "shows a number"
-    // check. 2 + 3 must read as 5.
-    nav("/projects", { knowledge: 2, vault: 3 });
-    const parent = screen.getByRole("button", { name: /knowledge/i });
-    expect(within(parent).getByText("5")).toBeInTheDocument();
-  });
-
-  it("removes the children from the accessibility tree when collapsed", () => {
-    nav("/projects");
-    expect(screen.getByRole("link", { name: /choda knowledge/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /knowledge/i }));
-
-    expect(screen.getByRole("button", { name: /knowledge/i })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
-    // Hidden-but-focusable would be worse than absent, so assert absence.
-    expect(screen.queryByRole("link", { name: /choda knowledge/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /vault/i })).toBeNull();
-  });
-
-  it("stays expanded and active when the route is one of its children", () => {
-    // AC-4 — landing on /vault from a URL must not leave the section inert.
-    // Even an explicit collapse click cannot hide the section you are inside:
-    // hiding the item highlighted as active reads as a bug.
-    nav("/vault");
-    const parent = screen.getByRole("button", { name: /knowledge/i });
-    expect(parent).toHaveAttribute("aria-expanded", "true");
-
-    fireEvent.click(parent);
-
-    expect(screen.getByRole("button", { name: /knowledge/i })).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    );
-    expect(screen.getByRole("link", { name: /vault/i })).toBeInTheDocument();
+  it("points Secrets and Improve at their settings paths", () => {
+    nav("/today");
+    expect(screen.getByRole("link", { name: /Secrets/ }).getAttribute("href")).toBe("/settings/secrets");
+    expect(screen.getByRole("link", { name: /Improve/ }).getAttribute("href")).toBe("/settings/improve");
   });
 
   it("omits counts entirely when none are supplied", () => {
-    const { container } = nav("/projects");
+    const { container } = nav("/today");
     // A component that rendered `undefined` or `0` would show stray digits.
     expect(container.textContent).not.toMatch(/\d/);
   });
@@ -127,7 +97,7 @@ describe("Shell layout contract", () => {
 // enough to fail loudly if someone drops the responsive prefixes again.
 describe("Shell icon rail (AC-7)", () => {
   it("SidebarNav labels are sr-only until the rail breakpoint", () => {
-    const { container } = nav("/projects");
+    const { container } = nav("/today");
     const labels = container.querySelectorAll("nav a span");
     expect(labels.length).toBeGreaterThan(0);
     for (const el of labels) {
@@ -139,11 +109,9 @@ describe("Shell icon rail (AC-7)", () => {
     }
   });
 
-  it("group labels and counts are display-hidden below the breakpoint", () => {
-    const { container } = nav("/projects", { knowledge: 2, vault: 3 });
-    expect(screen.getByText("Work").className).toMatch(/hidden rail:block/);
-    const count = container.querySelector("span.tabular-nums");
-    expect(count?.className).toMatch(/hidden rail:inline/);
+  it("group labels are display-hidden below the breakpoint", () => {
+    nav("/today");
+    expect(screen.getByText("Settings").className).toMatch(/hidden rail:block/);
   });
 });
 
@@ -175,20 +143,19 @@ describe("TASK-1830 — the sidebar does not grow", () => {
     // (2026-10-23) for a daily report on the companion — yesterday, every
     // project's focus, what is outstanding — approved the mockup, and it became
     // the landing page, first in the sidebar.
-    nav("/projects");
+    //
+    // TASK-3593 — the redesign cut (system-design §5): Projects, Conversations,
+    // Assistant, Knowledge, Vault, Graph and Sync are gone; Meetings left the
+    // Capture page for its own entry; Secrets and Improve moved under Settings.
+    nav("/today");
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href")).sort()).toEqual([
-      "/assistant",
-      "/conversations",
       "/decide",
-      "/graph",
-      "/knowledge",
-      "/projects",
+      "/meetings",
       "/runs",
-      "/secrets",
-      "/sync",
+      "/settings/improve",
+      "/settings/secrets",
       "/today",
-      "/vault",
     ]);
   });
 });

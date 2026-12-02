@@ -8,8 +8,8 @@
 // library. A cycle should not exist (/choda-plan refuses them), but if one does
 // its members land in column 0 instead of recursing forever.
 
-import { useNavigate } from "react-router-dom";
 import type { RunItem } from "../api";
+import { useOpenPanel } from "./DetailPanel";
 
 type BoxState = "done" | "in-progress" | "ready" | "waiting";
 
@@ -60,7 +60,7 @@ const BOX_CLS: Record<BoxState, { rect: string; text: string; mark: string }> = 
 };
 
 export function RunFlow({ items }: { items: RunItem[] }): React.JSX.Element | null {
-  const navigate = useNavigate();
+  const openPanel = useOpenPanel();
   if (items.length === 0) return null;
 
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -78,7 +78,8 @@ export function RunFlow({ items }: { items: RunItem[] }): React.JSX.Element | nu
   });
 
   const open = (id: string): void => {
-    void navigate(`/tasks/${encodeURIComponent(id)}`, { state: { from: { to: "/runs", label: "Runs" } } });
+    // TASK-3593 — the task opens in DetailPanel over Runs, not on a page of its own.
+    openPanel({ kind: "task", id });
   };
 
   return (

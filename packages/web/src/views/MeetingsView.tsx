@@ -1,5 +1,5 @@
-// TASK-1966 — record a client meeting, and play it back. Rendered as the
-// Meeting tab of CaptureView, not as its own page: TASK-1830 forbids new menu.
+// TASK-1966 — record a client meeting, and play it back. Was the Meeting tab of
+// CaptureView; TASK-3593 gave it its own route, /meetings.
 //
 // The recorder itself does not live here: it lives in RecorderProvider above the
 // router, so leaving this view mid-meeting does not stop the recording. This view
@@ -58,6 +58,7 @@ export function MeetingsView(): React.JSX.Element {
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
+      <h1 className="flex-none text-lg font-medium mb-3">Meetings</h1>
       <div className="flex-none flex items-center gap-3 mb-4">
         <p className="text-sm text-zinc-500">
           The other side and your microphone are recorded as separate tracks.

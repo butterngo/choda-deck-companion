@@ -1,4 +1,4 @@
-// Task detail over GET /tasks/:id, for the graph node panel. Disabled until a
+// Task detail over GET /tasks/:id, for DetailPanel. Disabled until a
 // task id is known.
 
 import { useQuery } from "@tanstack/react-query";

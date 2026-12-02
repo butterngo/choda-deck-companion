@@ -1,6 +1,6 @@
 // TASK-1594 — a server-side capability is switched off or unavailable, e.g.
-// `/knowledge/search` returning `{enabled: false, reason}` when the embedding
-// deps are missing.
+// an adapter route answering `{enabled: false, reason}` when its optional deps
+// are missing, or a vendored adapter older than the route.
 //
 // Neutral by design, never error colour. Nothing is broken and nothing failed:
 // one feature is absent while everything around it still works. Painting that

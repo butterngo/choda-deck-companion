@@ -11,12 +11,13 @@
 // could not read are named before anything else, never folded into a clean look.
 
 import { useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import type { DailyReport, FocusEntry, FocusTier, OutstandingCounts, OutstandingItem, ScanState } from "../api";
 import type { HealthView } from "../hooks/use-health";
 import { useDailyReport } from "../hooks/use-daily-report";
 import { ErrorState } from "../components/state/ErrorState";
 import { Skeleton } from "../components/state/Skeleton";
+import { PanelLink } from "../components/DetailPanel";
 
 const TIER_ORDER: FocusTier[] = ["session", "in-progress", "pinned", "overdue", "ready", "due-soon"];
 const TIER_LABEL: Record<FocusTier, string> = {
@@ -150,9 +151,9 @@ function Yesterday({ yesterday }: { yesterday: DailyReport["yesterday"] }): Reac
               <ul className="ml-3 space-y-0.5">
                 {changes.map((c, i) => (
                   <li key={`${c.taskId}-${i}`} className="flex gap-2 text-[12.5px]">
-                    <Link to={`/tasks/${encodeURIComponent(c.taskId)}`} className="font-mono text-[12px] underline">
+                    <PanelLink target={{ kind: "task", id: c.taskId }} className="font-mono text-[12px] underline">
                       {c.taskId}
-                    </Link>
+                    </PanelLink>
                     <span className="min-w-0 truncate text-zinc-600 dark:text-zinc-300">{c.title ?? ""}</span>
                     <span className="ml-auto shrink-0 text-[11px] text-zinc-500">
                       {c.from} → {c.to}
@@ -187,9 +188,9 @@ function Focus({ focus }: { focus: FocusEntry[] }): React.JSX.Element {
               <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 text-[11px] text-zinc-600 dark:text-zinc-300">
                 {TIER_LABEL[f.tier]}
               </span>
-              <Link to={`/tasks/${encodeURIComponent(f.focus!.id)}`} className="font-mono text-[12px] underline">
+              <PanelLink target={{ kind: "task", id: f.focus!.id }} className="font-mono text-[12px] underline">
                 {f.focus!.id}
-              </Link>
+              </PanelLink>
               <span className="min-w-0 truncate">{f.focus!.title}</span>
               {f.also.length > 0 && <span className="ml-auto text-[11px] text-zinc-500">+{f.also.length} also</span>}
             </div>

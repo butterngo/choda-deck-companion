@@ -1,36 +1,9 @@
-// TASK-1570 — polls /conversations for the list, fetches one on demand for the
-// detail pane. Same cadence and shape as use-knowledge.
+// TASK-1570 — fetches one conversation on demand for the detail pane. TASK-3593
+// dropped the list (the Conversations screen); DetailPanel reads one thread.
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  fetchConversation,
-  fetchConversations,
-  type ConversationDetail,
-  type ConversationSummary,
-} from "../api";
+import { fetchConversation, type ConversationDetail } from "../api";
 import { HEALTH_POLL_MS } from "./use-health";
-
-export interface ConversationListView {
-  conversations: ConversationSummary[];
-  isLoading: boolean;
-  isError: boolean;
-  refetch: () => void;
-}
-
-export function useConversationList(): ConversationListView {
-  const q = useQuery({
-    queryKey: ["conversations", "list"],
-    queryFn: ({ signal }) => fetchConversations(signal),
-    refetchInterval: HEALTH_POLL_MS,
-    staleTime: 0,
-  });
-  return {
-    conversations: q.data?.conversations ?? [],
-    isLoading: q.isLoading,
-    isError: q.isError,
-    refetch: () => void q.refetch(),
-  };
-}
 
 export interface ConversationDetailView {
   detail: ConversationDetail | undefined;

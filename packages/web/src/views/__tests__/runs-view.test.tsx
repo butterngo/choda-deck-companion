@@ -61,10 +61,10 @@ function serve(payload: RunsPayload | "reject"): void {
   });
 }
 
-let location = { pathname: "", state: null as unknown };
+let location = { pathname: "", search: "", state: null as unknown };
 function Probe(): null {
   const l = useLocation();
-  location = { pathname: l.pathname, state: l.state };
+  location = { pathname: l.pathname, search: l.search, state: l.state };
   return null;
 }
 
@@ -421,18 +421,23 @@ describe("RunsView item expansion", () => {
     expect(calls.filter((u) => u.includes("/workspaces/"))).toEqual([]);
   });
 
-  it("AC-17: Open task goes to /tasks/<id>", async () => {
+  // TASK-3593 — the task opens in DetailPanel over Runs: the path stays /runs
+  // and only the `panel` param changes, so the list is never unmounted.
+  it("AC-17: Open task sets panel=task:<id> and stays on /runs", async () => {
     serveAll([item({ id: "TASK-11" })]);
     await mountItems();
     fireEvent.click(within(await expand()).getByRole("link", { name: /Open task/ }));
-    await waitFor(() => expect(location.pathname).toBe("/tasks/TASK-11"));
+    await waitFor(() => expect(location.search).toBe("?panel=task:TASK-11"));
+    expect(location.pathname).toBe("/runs");
   });
 
-  it("AC-18: Open task carries from.to = /runs", async () => {
+  it("AC-18: after Open task the Runs list is still in the DOM", async () => {
     serveAll([item({ id: "TASK-11" })]);
     await mountItems();
     fireEvent.click(within(await expand()).getByRole("link", { name: /Open task/ }));
-    await waitFor(() => expect((location.state as { from?: { to?: string } } | null)?.from?.to).toBe("/runs"));
+    await waitFor(() => expect(location.search).toContain("panel=task:TASK-11"));
+    expect(screen.getByTestId("run-item-TASK-11")).toBeTruthy();
+    expect(screen.queryByText("task page")).toBeNull();
   });
 });
 
@@ -482,11 +487,14 @@ describe("RunsView feature and tabs", () => {
     expect(card.textContent).toContain("WorkHub drives BPA processes.");
   });
 
-  it("AC-7: Open feature links to #/knowledge?slug=f", async () => {
-    serve({ runs: [run({ goal: goal("TASK-10"), feature: feat })], otherNotices: [] });
+  // TASK-3593 — the Knowledge screen was cut, so the card names the slug
+  // instead of linking to a screen that no longer exists.
+  it("AC-7: the feature card shows its slug and no Open feature link", async () => {
+    serve({ runs: [run({ goal: goal("TASK-10"), feature: { ...feat, slug: "feature-x" } })], otherNotices: [] });
     mount();
-    const link = await screen.findByRole("link", { name: /Open feature/ });
-    expect(link.getAttribute("href")?.endsWith("#/knowledge?slug=f")).toBe(true);
+    const card = await screen.findByRole("region", { name: "Feature" });
+    expect(card.textContent).toContain("feature-x");
+    expect(screen.queryByRole("link", { name: /Open feature/ })).toBeNull();
   });
 
   it("AC-8: after clicking Items the item row is in the document", async () => {
