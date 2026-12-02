@@ -28,6 +28,7 @@ vi.mock("../../components/MermaidBlock", () => ({
 }));
 
 const { RunsView } = await import("../RunsView");
+const { resetAdapterManifest } = await import("../../api");
 
 const item = (over: Partial<RunItem> & { id: string }): RunItem => ({
   title: `Title of ${over.id}`,
@@ -967,7 +968,10 @@ describe("Live section", () => {
   type Answer = { status: number; body: unknown };
   let liveCalls: string[];
 
-  function serveLive(routes: { agents?: Answer; processes?: Answer }): void {
+  // The manifest is cached per page; each test starts from an unread one.
+  beforeEach(() => resetAdapterManifest());
+
+  function serveLive(routes: { agents?: Answer; processes?: Answer; healthz?: Answer }): void {
     liveCalls = [];
     const payload: RunsPayload = {
       runs: [
@@ -982,6 +986,7 @@ describe("Live section", () => {
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const url = String(input);
       const json = (a: Answer) => new Response(JSON.stringify(a.body), { status: a.status, headers: { "content-type": "application/json" } });
+      if (url.includes("/healthz") && routes.healthz) return json(routes.healthz);
       if (url.includes("/agents")) {
         liveCalls.push(url);
         return json(routes.agents ?? { status: 200, body: { agents: [], unreadable: 0 } });
@@ -1030,6 +1035,14 @@ describe("Live section", () => {
     const box = await screen.findByTestId("live-processes-main");
     await waitFor(() => expect(box.textContent).toContain("Process list timed out"));
     expect(screen.getByTestId("run-TASK-1")).toBeTruthy();
+  });
+
+  it("TASK-3201: an adapter whose /healthz lacks runs.agents says it is older, without calling /agents", async () => {
+    serveLive({ healthz: { status: 200, body: { ok: true, routes: ["runs.list", "runs.processes"], bundle: null, pid: 1 } } });
+    mount();
+    const box = await screen.findByTestId("live-section");
+    await waitFor(() => expect(box.textContent).toContain("adapter is older than the Live view"));
+    expect(liveCalls.some((u) => u.includes("/agents"))).toBe(false);
   });
 
   it("AC-4: leaving the Runs screen stops polling", async () => {
