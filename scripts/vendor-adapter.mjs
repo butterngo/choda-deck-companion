@@ -11,8 +11,19 @@
 // onnxruntime-node, sharp, assistant-server.cjs or node-pty. Those were ~300 MB
 // of electron/vendor/ and most of the installer.
 
-import { existsSync, mkdirSync, rmSync, cpSync, writeFileSync, renameSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  rmSync,
+  cpSync,
+  writeFileSync,
+  renameSync,
+  readdirSync,
+  readFileSync,
+  statSync
+} from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,6 +36,17 @@ const chodaDeckRoot = process.env.CHODA_DECK_ROOT
   : path.resolve(repoRoot, '..', 'choda-deck')
 
 const adapterEntry = path.join(chodaDeckRoot, 'dist', 'companion-server.cjs')
+
+// TASK-3207 — the bundle used to be copied after only an existsSync check, so a
+// stale build or one from a dirty/wrong-branch tree shipped silently.
+// --allow-dirty bypasses the dirty-source check only (never the stale check)
+// and is recorded in PROVENANCE.json. --skip-deps vendors the bundle +
+// PROVENANCE.json without the native deps / electron-rebuild — for the tests,
+// which run this script against a fixture checkout with no node_modules.
+// CHODA_VENDOR_DIR redirects the output for the same reason.
+const args = new Set(process.argv.slice(2))
+const allowDirty = args.has('--allow-dirty')
+const skipDeps = args.has('--skip-deps')
 // better-sqlite3 (+ its own runtime dep chain bindings -> file-uri-to-path):
 // required for any DB access at all. sqlite-vec (+ its Windows native
 // package): required at module load time (verified — the adapter fails to
@@ -55,7 +77,9 @@ const VENDORED_DEPS = [
 // installed `electron` version.
 const NATIVE_MODULES_TO_REBUILD = ['better-sqlite3']
 
-const vendorDir = path.join(repoRoot, 'electron', 'vendor')
+const vendorDir = process.env.CHODA_VENDOR_DIR
+  ? path.resolve(process.env.CHODA_VENDOR_DIR)
+  : path.join(repoRoot, 'electron', 'vendor')
 const vendorEntry = path.join(vendorDir, 'companion-server.cjs')
 // electron-rebuild's --module-dir expects a real project root: a directory
 // with its own package.json whose node_modules it walks. So deps are staged
@@ -79,11 +103,71 @@ if (!existsSync(adapterEntry)) {
   )
 }
 
+function git(gitArgs) {
+  try {
+    return execFileSync('git', ['-C', chodaDeckRoot, ...gitArgs], { encoding: 'utf8' }).trim()
+  } catch (err) {
+    fail(`git ${gitArgs.join(' ')} failed in ${chodaDeckRoot}: ${err.message}`)
+  }
+}
+
+function newestMtimeMs(dir, ext) {
+  let newest = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) newest = Math.max(newest, newestMtimeMs(full, ext))
+    else if (entry.name.endsWith(ext)) newest = Math.max(newest, statSync(full).mtimeMs)
+  }
+  return newest
+}
+
+// Dirty first: a dirty tree also explains a "stale" bundle, and its remedy
+// (commit or stash, then rebuild) covers both.
+const dirty = git(['status', '--porcelain', 'src'])
+if (dirty && !allowDirty) {
+  fail(
+    `${chodaDeckRoot}/src has uncommitted changes — the bundle would not match any commit. ` +
+      `commit or stash them, rebuild with "pnpm run build:companion", then retry ` +
+      `(or pass --allow-dirty to vendor anyway; it is recorded in PROVENANCE.json).\n${dirty}`
+  )
+}
+
+const bundleMtimeMs = statSync(adapterEntry).mtimeMs
+const srcDir = path.join(chodaDeckRoot, 'src')
+const newestSrcMs = existsSync(srcDir) ? newestMtimeMs(srcDir, '.ts') : 0
+if (bundleMtimeMs < newestSrcMs) {
+  fail(
+    `${adapterEntry} (built ${new Date(bundleMtimeMs).toISOString()}) is older than the newest ` +
+      `src/**/*.ts (${new Date(newestSrcMs).toISOString()}) — run "pnpm run build:companion" in ` +
+      `${chodaDeckRoot} first.`
+  )
+}
+
 rmSync(vendorDir, { recursive: true, force: true })
 mkdirSync(vendorDir, { recursive: true })
-mkdirSync(stagingNodeModules, { recursive: true })
 
 cpSync(adapterEntry, vendorEntry)
+writeFileSync(
+  path.join(vendorDir, 'PROVENANCE.json'),
+  JSON.stringify(
+    {
+      head: git(['rev-parse', '--short', 'HEAD']),
+      branch: git(['rev-parse', '--abbrev-ref', 'HEAD']),
+      builtAt: new Date(bundleMtimeMs).toISOString(),
+      bundleSha256: createHash('sha256').update(readFileSync(vendorEntry)).digest('hex'),
+      ...(allowDirty ? { allowDirty: true } : {})
+    },
+    null,
+    2
+  ) + '\n'
+)
+
+if (skipDeps) {
+  console.log(`[vendor-adapter] copied adapter + PROVENANCE.json into ${vendorDir} (--skip-deps)`)
+  process.exit(0)
+}
+
+mkdirSync(stagingNodeModules, { recursive: true })
 // pnpm's node_modules is a tree of symlinks into its content-addressed store
 // (including each package's OWN nested deps, e.g. better-sqlite3's `bindings`)
 // — a plain recursive copy preserves those symlinks pointing at paths outside
@@ -128,6 +212,6 @@ rmSync(finalDepsDir, { recursive: true, force: true })
 renameSync(stagingNodeModules, finalDepsDir)
 
 console.log(
-  `[vendor-adapter] copied adapter + ${VENDORED_DEPS.join(', ')} into ${vendorDir} ` +
+  `[vendor-adapter] copied adapter + PROVENANCE.json + ${VENDORED_DEPS.join(', ')} into ${vendorDir} ` +
     `(${NATIVE_MODULES_TO_REBUILD.join(', ')} rebuilt for Electron's ABI)`
 )
