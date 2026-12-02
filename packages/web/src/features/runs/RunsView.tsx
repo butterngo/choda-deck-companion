@@ -48,6 +48,8 @@ import { Skeleton } from "../../shared/components/state/Skeleton";
 import { RunFlow } from "./components/RunFlow";
 import { PanelLink } from "../../shared/components/DetailPanel";
 import { FullscreenOverlay } from "../../shared/components/FullscreenOverlay";
+import { CaptureMarkdown } from "../../shared/components/CaptureMarkdown";
+import { stripFrontmatter } from "../../shared/lib/frontmatter";
 import {
   DeployChecklistTab,
   WaitingOnYouTab,
@@ -854,7 +856,7 @@ function FullReport({ report }: { report: RunReport }): React.JSX.Element {
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copyNote, setCopyNote] = useState<string | null>(null);
-  const pre = useRef<HTMLPreElement | null>(null);
+  const pre = useRef<HTMLDivElement | null>(null);
 
   async function openReport(): Promise<void> {
     setOpen(true);
@@ -920,9 +922,10 @@ function FullReport({ report }: { report: RunReport }): React.JSX.Element {
             ) : text === null ? (
               <p className="text-[12.5px] text-zinc-400">Loading…</p>
             ) : (
-              <pre ref={pre} data-testid="run-report-text" className="whitespace-pre-wrap break-words font-mono text-xs">
-                {text}
-              </pre>
+              // TASK-3614 — the report is a .md file; Copy still writes the raw text.
+              <div ref={pre} data-testid="run-report-text" className="break-words">
+                <CaptureMarkdown>{stripFrontmatter(text)}</CaptureMarkdown>
+              </div>
             )}
           </div>
         </FullscreenOverlay>

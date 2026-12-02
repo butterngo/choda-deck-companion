@@ -26,6 +26,7 @@ import { Trend } from "./components/Trend";
 import { ErrorState } from "../../shared/components/state/ErrorState";
 import { EmptyState } from "../../shared/components/state/EmptyState";
 import { Skeleton } from "../../shared/components/state/Skeleton";
+import { CaptureMarkdown } from "../../shared/components/CaptureMarkdown";
 import { ImproveSettings } from "./ImproveSettings";
 import { APP_VERSION, isNewerVersion } from "../../shared/lib/app-version";
 
@@ -195,7 +196,7 @@ function Proposals({ ws, overview }: { ws: string; overview: ImproveOverview }):
               data-testid={`improve-proposal-${p.id}`}
               className="rounded-md border border-zinc-200 dark:border-zinc-800 px-3 py-2.5"
             >
-              <p className="whitespace-pre-wrap text-sm">{proposalText(ws, p.content)}</p>
+              <CaptureMarkdown>{proposalText(ws, p.content)}</CaptureMarkdown>
               {rejecting === p.id ? (
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input

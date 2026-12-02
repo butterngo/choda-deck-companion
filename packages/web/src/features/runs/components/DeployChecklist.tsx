@@ -22,6 +22,8 @@ import {
   type RunDeploy,
 } from "../api";
 import { FullscreenOverlay } from "../../../shared/components/FullscreenOverlay";
+import { CaptureMarkdown } from "../../../shared/components/CaptureMarkdown";
+import { stripFrontmatter } from "../../../shared/lib/frontmatter";
 
 const PHASES: { id: DeployPhase; label: string }[] = [
   { id: "before", label: "Before deploy" },
@@ -87,7 +89,7 @@ function FileDialog({ path, workspaceId, onClose }: { path: string; workspaceId:
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useNote();
-  const pre = useRef<HTMLPreElement | null>(null);
+  const pre = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
     fetchWorkspaceDoc(workspaceId, path, ctrl.signal).then(
@@ -138,9 +140,28 @@ function FileDialog({ path, workspaceId, onClose }: { path: string; workspaceId:
         ) : text === null ? (
           <p className="text-[12.5px] text-zinc-400">Loading…</p>
         ) : (
-          <pre ref={pre} data-testid="deploy-file-text" className="whitespace-pre-wrap break-words font-mono text-xs">
-            {text}
-          </pre>
+          // TASK-3614 — markdown renders; SQL, YAML and the rest stay monospace.
+          /\.md$/i.test(path) ? (
+            <div
+              ref={(el) => {
+                pre.current = el;
+              }}
+              data-testid="deploy-file-text"
+              className="break-words"
+            >
+              <CaptureMarkdown>{stripFrontmatter(text)}</CaptureMarkdown>
+            </div>
+          ) : (
+            <pre
+              ref={(el) => {
+                pre.current = el;
+              }}
+              data-testid="deploy-file-text"
+              className="whitespace-pre-wrap break-words font-mono text-xs"
+            >
+              {text}
+            </pre>
+          )
         )}
       </div>
     </FullscreenOverlay>

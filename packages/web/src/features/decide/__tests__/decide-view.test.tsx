@@ -4,7 +4,7 @@
 // every write assertion reads the request the adapter would receive.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { HealthView } from "../../../shared/hooks/use-health";
@@ -103,6 +103,14 @@ describe("DecideView (TASK-2381)", () => {
     const rows = screen.getAllByTestId(/^decide-item-/);
     expect(rows[0]?.getAttribute("data-testid")).toBe("decide-item-INBOX-9001");
     expect(seen[0]?.url).toBe("/api/inbox/pending");
+  });
+
+  it("TASK-3614: an item's content renders as markdown", async () => {
+    served = [{ ...ITEMS[0]!, content: "## Heading\n\n- one\n- two" }];
+    mount();
+    const row = await screen.findByTestId(`decide-item-${ITEMS[0]!.id}`);
+    expect(within(row).getByRole("heading", { level: 2, hidden: true }).textContent).toBe("Heading");
+    expect(within(row).getAllByRole("listitem", { hidden: true })).toHaveLength(2);
   });
 
   it("AC-2: Approve calls POST /inbox/:id/convert and links the new task", async () => {
