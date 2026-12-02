@@ -1,7 +1,7 @@
 # TASK-1973 — a fixture is a byte contract, so its bytes must not depend on who
 # checked it out.
 #
-# `packages/web/src/lib/__fixtures__/fence-agreement.md` is checked in to BOTH this
+# `packages/web/src/shared/lib/__fixtures__/fence-agreement.md` is checked in to BOTH this
 # repo and choda-deck, and TASK-1943's cross-repo test asserts the two
 # implementations of `listMermaidFences` agree on every fence body derived from it.
 # With `core.autocrlf=true` — the Windows default — git rewrote those 73 line

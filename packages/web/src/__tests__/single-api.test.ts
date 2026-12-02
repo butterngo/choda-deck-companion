@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { API_BASE } from "../config";
+import { API_BASE } from "../shared/api/fetch";
 
 // vitest runs with cwd = packages/web; scan its src tree. (import.meta.url is an
 // http URL under jsdom, so fileURLToPath can't be used here.)
@@ -27,6 +27,17 @@ describe("single-API guard (AC-1)", () => {
   it("API_BASE is a same-origin relative path, not a remote URL", () => {
     expect(API_BASE.startsWith("/")).toBe(true);
     expect(API_BASE).not.toMatch(/:\/\//);
+  });
+
+  // TASK-3597 — the source moved into features/<name>/ and shared/. A walk that
+  // stopped seeing either tree would pass for the wrong reason, so the scan has to
+  // prove it reaches them: every feature folder and shared/api, where the base lives.
+  it("the scan covers every feature folder and shared/", () => {
+    const scanned = walk(SRC).map((f) => f.slice(SRC.length + 1).split(/[\\/]/).join("/"));
+    for (const feature of ["today", "decide", "runs", "capture", "meetings", "secrets", "improve"]) {
+      expect(scanned.some((f) => f.startsWith(`features/${feature}/`)), feature).toBe(true);
+    }
+    expect(scanned).toContain("shared/api/fetch.ts");
   });
 
   it("no web source references a remote pod URL", () => {

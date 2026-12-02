@@ -8,9 +8,9 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { SidebarNav } from "../../components/nav/SidebarNav";
-import { StatusBar } from "../../components/StatusBar";
-import type { HealthView } from "../../hooks/use-health";
+import { SidebarNav } from "../../shared/components/nav/SidebarNav";
+import { StatusBar } from "../../shared/components/StatusBar";
+import type { HealthView } from "../../shared/hooks/use-health";
 
 function nav(path: string, counts?: Parameters<typeof SidebarNav>[0]["counts"]) {
   return render(

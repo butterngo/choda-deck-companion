@@ -8,14 +8,14 @@
 
 import { Navigate, type RouteObject } from "react-router-dom";
 import { Shell } from "./layouts/Shell";
-import { CaptureView } from "./views/CaptureView";
-import { DecideView } from "./views/DecideView";
-import { TodayView } from "./views/TodayView";
-import { RunsView } from "./views/RunsView";
-import { MeetingsView } from "./views/MeetingsView";
-import { LandingRedirect } from "./views/LandingRedirect";
-import { SecretsView } from "./views/SecretsView";
-import { ImproveView } from "./views/ImproveView";
+import { CaptureView } from "./features/capture/CaptureView";
+import { DecideView } from "./features/decide/DecideView";
+import { TodayView } from "./features/today/TodayView";
+import { RunsView } from "./features/runs/RunsView";
+import { MeetingsView } from "./features/meetings/MeetingsView";
+import { LandingRedirect } from "./layouts/LandingRedirect";
+import { SecretsView } from "./features/secrets/SecretsView";
+import { ImproveView } from "./features/improve/ImproveView";
 
 // Exported so a test can mount the REAL route table in a memory router — the
 // only way to prove a path is not swallowed by the catch-all below. The hash

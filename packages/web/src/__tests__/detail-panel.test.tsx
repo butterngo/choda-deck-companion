@@ -7,7 +7,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HashRouter, useRoutes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ConversationDetail, RunItem, RunsPayload, TaskDetail } from "../api";
+import type { ConversationDetail } from "../shared/api/conversations";
+import type { RunItem, RunsPayload } from "../features/runs/api";
+import type { TaskDetail } from "../shared/api/tasks";
 import { routes } from "../router";
 
 const TASK: TaskDetail = {

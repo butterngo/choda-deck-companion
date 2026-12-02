@@ -3,7 +3,7 @@
 // it. TASK-3593 removed the list (fetchConversations) with its screen.
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { fetchConversation, type ConversationDetail } from "../api";
+import { fetchConversation, type ConversationDetail } from "../shared/api/conversations";
 
 const DETAIL: ConversationDetail = {
   conversation: {
