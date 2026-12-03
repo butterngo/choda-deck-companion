@@ -5,6 +5,10 @@
 //
 // The pick lives in the URL (`?ws=`) so it survives a refresh and the panel
 // param can sit beside it. With no `ws`, the first workspace is shown.
+//
+// Workspace picker, 2026-12-03: the <select> became a searchable combobox
+// (components/WorkspacePicker.tsx) so same-named workspaces ("BE", "FE") read
+// as `<project> · <label>` with their cwd. pick() is unchanged.
 
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import type { HealthView } from "../../shared/hooks/use-health";
@@ -13,6 +17,7 @@ import { ErrorState } from "../../shared/components/state/ErrorState";
 import { EmptyState } from "../../shared/components/state/EmptyState";
 import { Skeleton } from "../../shared/components/state/Skeleton";
 import { ImproveTab } from "./ImproveTab";
+import { WorkspacePicker } from "./components/WorkspacePicker";
 
 export function ImproveView(): React.JSX.Element {
   const health = useOutletContext<HealthView>();
@@ -54,21 +59,10 @@ export function ImproveView(): React.JSX.Element {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-medium">Improve</h1>
         {selected !== null && (
-          <label className="flex items-center gap-2 text-sm text-zinc-500">
-            Workspace
-            <select
-              data-testid="improve-workspace"
-              value={selected.id}
-              onChange={(e) => pick(e.target.value)}
-              className="rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-sm text-zinc-800 dark:text-zinc-100"
-            >
-              {workspaces.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm text-zinc-500 sm:w-auto">
+            <span aria-hidden="true">Workspace</span>
+            <WorkspacePicker workspaces={workspaces} selectedId={selected.id} onPick={pick} />
+          </div>
         )}
       </div>
       {body()}

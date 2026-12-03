@@ -88,14 +88,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Options in the open listbox, as their workspace ids. */
+function optionIds(): string[] {
+  return screen.queryAllByTestId("improve-workspace-option").map((o) => o.getAttribute("data-ws") ?? "");
+}
+
+async function openPicker(): Promise<HTMLInputElement> {
+  const input = (await screen.findByTestId("improve-workspace")) as HTMLInputElement;
+  fireEvent.focus(input);
+  return input;
+}
+
+function choose(id: string): void {
+  const opt = screen.getAllByTestId("improve-workspace-option").find((o) => o.getAttribute("data-ws") === id);
+  if (!opt) throw new Error(`no option for ${id}`);
+  fireEvent.mouseDown(opt);
+}
+
 describe("Settings → Improve (TASK-3593 AC-4)", () => {
-  it("renders the Improve tab for the workspace picked in its <select>", async () => {
+  it("renders the Improve tab for the workspace picked in the picker", async () => {
     serve();
     open();
-    const select = (await screen.findByTestId("improve-workspace")) as HTMLSelectElement;
+    const input = (await screen.findByTestId("improve-workspace")) as HTMLInputElement;
     // The first live workspace is the default pick; archived ones are not offered.
-    expect(select.value).toBe("ws-a");
-    expect([...select.options].map((o) => o.value)).toEqual(["ws-a", "ws-b"]);
+    expect(input.value).toBe("p · Alpha");
+    fireEvent.focus(input);
+    expect(optionIds()).toEqual(["ws-a", "ws-b"]);
     await screen.findByTestId("improve-tab");
     expect(await screen.findByText(/Proposal for ws-a/)).toBeTruthy();
     expect(gets).toContain("/api/improve/ws-a");
@@ -104,11 +122,11 @@ describe("Settings → Improve (TASK-3593 AC-4)", () => {
   it("picking a second workspace issues GET /improve/<second-id> and shows its data", async () => {
     serve();
     open();
-    const select = await screen.findByTestId("improve-workspace");
+    await openPicker();
     await screen.findByText(/Proposal for ws-a/);
     expect(gets).not.toContain("/api/improve/ws-b");
 
-    fireEvent.change(select, { target: { value: "ws-b" } });
+    choose("ws-b");
 
     await waitFor(() => expect(gets).toContain("/api/improve/ws-b"));
     expect(await screen.findByText(/Proposal for ws-b/)).toBeTruthy();
@@ -118,7 +136,7 @@ describe("Settings → Improve (TASK-3593 AC-4)", () => {
   it("?ws= picks the workspace on arrival", async () => {
     serve();
     open("/settings/improve?ws=ws-b");
-    expect(((await screen.findByTestId("improve-workspace")) as HTMLSelectElement).value).toBe("ws-b");
+    expect(((await screen.findByTestId("improve-workspace")) as HTMLInputElement).value).toBe("p · Beta");
     expect(await screen.findByText(/Proposal for ws-b/)).toBeTruthy();
     expect(gets).not.toContain("/api/improve/ws-a");
   });
@@ -128,5 +146,84 @@ describe("Settings → Improve (TASK-3593 AC-4)", () => {
     open();
     expect((await screen.findByTestId("empty-state")).textContent).toContain("No workspaces");
     expect(gets.some((u) => u.includes("/improve/"))).toBe(false);
+  });
+});
+
+// Workspace picker, 2026-12-03 — 45 workspaces, 8 of them "BE": the picker must
+// tell same-named workspaces apart and filter by project, label, id or cwd.
+const SAME_NAMES: Workspace[] = [
+  { id: "pim-be", projectId: "pim", label: "BE", cwd: "C:\\dev\\test\\pim-trading-api", archivedAt: null },
+  { id: "pim-fe", projectId: "pim", label: "FE", cwd: "C:\\dev\\test\\remote-pim-portal", archivedAt: null },
+  { id: "wms-be", projectId: "wms", label: "BE", cwd: "C:\\dev\\wms\\warehouse-api", archivedAt: null },
+  { id: "wms-fe", projectId: "wms", label: "FE", cwd: "C:\\dev\\wms\\warehouse-web", archivedAt: null },
+  {
+    id: "choda-deck-companion",
+    projectId: "choda-deck",
+    label: "Companion",
+    cwd: "C:\\dev\\choda-deck-companion",
+    archivedAt: null,
+  },
+];
+
+describe("Settings → Improve workspace picker (2026-12-03)", () => {
+  it("two workspaces labelled BE in different projects read as `pim · BE` and `wms · BE`, with their cwd", async () => {
+    serve(SAME_NAMES);
+    open();
+    await openPicker();
+    const texts = screen.getAllByTestId("improve-workspace-option").map((o) => o.textContent ?? "");
+    expect(texts.some((t) => t.includes("pim · BE") && t.includes("pim-trading-api"))).toBe(true);
+    expect(texts.some((t) => t.includes("wms · BE") && t.includes("warehouse-api"))).toBe(true);
+    expect(screen.getByRole("option", { name: /pim · BE/ })).not.toBe(screen.getByRole("option", { name: /wms · BE/ }));
+  });
+
+  it("typing a project filters to that project; typing part of a cwd filters too", async () => {
+    serve(SAME_NAMES);
+    open();
+    const input = await openPicker();
+    fireEvent.change(input, { target: { value: "WMS" } });
+    expect(optionIds()).toEqual(["wms-be", "wms-fe"]);
+
+    fireEvent.change(input, { target: { value: "remote-pim" } });
+    expect(optionIds()).toEqual(["pim-fe"]);
+
+    fireEvent.change(input, { target: { value: "nothing-like-this" } });
+    expect(optionIds()).toEqual([]);
+    expect(screen.getByTestId("improve-workspace-none")).toBeTruthy();
+  });
+
+  it("picking a filtered option issues GET /improve/<id> for it and keeps it on top", async () => {
+    serve(SAME_NAMES);
+    open();
+    const input = await openPicker();
+    await screen.findByText(/Proposal for pim-be/);
+    fireEvent.change(input, { target: { value: "wms" } });
+    choose("wms-be");
+
+    await waitFor(() => expect(gets).toContain("/api/improve/wms-be"));
+    expect(await screen.findByText(/Proposal for wms-be/)).toBeTruthy();
+    expect(input.value).toBe("wms · BE");
+    fireEvent.focus(input);
+    expect(optionIds()[0]).toBe("wms-be");
+  });
+
+  it("is keyboard usable: ArrowDown + Enter picks, Escape closes without picking", async () => {
+    serve(SAME_NAMES);
+    open();
+    const input = await openPicker();
+    await screen.findByText(/Proposal for pim-be/);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.change(input, { target: { value: "be" } });
+    // pim-be (selected, on top) then wms-be; ArrowDown moves to the second.
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const active = input.getAttribute("aria-activedescendant");
+    expect(active && document.getElementById(active)?.getAttribute("data-ws")).toBe("wms-be");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(gets).toContain("/api/improve/wms-be"));
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
