@@ -194,3 +194,37 @@ describe("DetailPanel states", () => {
     expect(screen.queryByTestId("detail-panel")).toBeNull();
   });
 });
+
+describe("DetailPanel from Decide (TASK-3593 AC-6)", () => {
+  // Decide items name their thread in plain text, so the id itself is the link.
+  // The id inside the code span must stay literal: that one is quoted, not referred to.
+  const PENDING = {
+    items: [
+      {
+        id: "INBOX-1",
+        source: "loop",
+        workspaceId: "main",
+        title: "🟡 needs a decision",
+        content: "🟡 needs a decision — see CONV-7 before `CONV-8` lands",
+        createdAt: "2026-12-02T10:00:00Z",
+      },
+    ],
+  };
+
+  it("clicking a conversation id in a Decide item opens its messages and keeps the list", async () => {
+    serve({
+      "/inbox/pending": () =>
+        new Response(JSON.stringify(PENDING), { headers: { "content-type": "application/json" } }),
+    });
+    open("#/decide");
+    const row = await screen.findByTestId("decide-item-INBOX-1");
+    expect(within(row).queryByRole("link", { name: "CONV-8", hidden: true })).toBeNull();
+    fireEvent.click(within(row).getByRole("link", { name: "CONV-7", hidden: true }));
+
+    const panel = await screen.findByTestId("detail-panel");
+    expect(await within(panel).findByText(THREAD.messages[0]!.content)).toBeTruthy();
+    expect(window.location.hash).toBe("#/decide?panel=conversation:CONV-7");
+    expect(requests.some((u) => u.endsWith("/api/conversations/CONV-7"))).toBe(true);
+    expect(screen.getByTestId("decide-item-INBOX-1")).toBeTruthy();
+  });
+});

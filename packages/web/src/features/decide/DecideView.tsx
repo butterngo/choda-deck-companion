@@ -40,7 +40,7 @@ function Row({ item }: { item: PendingItem }): React.JSX.Element {
         <summary className="cursor-pointer text-sm font-medium">{item.title || item.id}</summary>
         {/* TASK-3614 — inbox items are markdown (headings, lists, tables). */}
         <div className="mt-1.5 text-[12.5px] text-zinc-600 dark:text-zinc-300">
-          <CaptureMarkdown>{item.content}</CaptureMarkdown>
+          <CaptureMarkdown panelIds>{item.content}</CaptureMarkdown>
         </div>
       </details>
       <p className="mt-1 text-[11px] text-zinc-400">

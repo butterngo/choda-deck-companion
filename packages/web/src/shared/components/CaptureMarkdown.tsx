@@ -30,6 +30,8 @@ import {
   resolveCaptureRef,
   toArtifactsRelative,
 } from "../lib/capture-refs";
+import { panelFromHref, remarkPanelIds } from "../lib/panel-ids";
+import { PanelLink } from "./PanelLink";
 
 function fileNameOf(ref: string): string {
   const rel = toArtifactsRelative(ref) ?? ref;
@@ -40,8 +42,14 @@ export function CaptureMarkdown({
   children,
   diagrams = false,
   editFence,
+  panelIds = false,
 }: {
   children: string;
+  /**
+   * TASK-3593 — make bare TASK-/CONV- ids open DetailPanel. Opt-in: it needs a
+   * router, and a task body linking its own id back to itself is noise.
+   */
+  panelIds?: boolean;
   /** Render ```mermaid fences as diagrams. On in the docs pane and the task page only. */
   diagrams?: boolean;
   /**
@@ -56,7 +64,7 @@ export function CaptureMarkdown({
   return (
     <div className="prose prose-sm dark:prose-invert max-w-none">
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={panelIds ? [remarkGfm, remarkPanelIds] : [remarkGfm]}
         components={{
           code: ({ node, className, children: codeChildren, ...rest }) => {
             const isMermaid = (className ?? "").split(" ").includes("language-mermaid");
@@ -115,6 +123,8 @@ export function CaptureMarkdown({
           },
           a: ({ href, children: linkChildren }) => {
             const ref = typeof href === "string" ? href : "";
+            const panel = panelIds ? panelFromHref(ref) : null;
+            if (panel) return <PanelLink target={panel}>{linkChildren}</PanelLink>;
             const resolved = resolveCaptureRef(ref);
             if (resolved === ref) {
               return (

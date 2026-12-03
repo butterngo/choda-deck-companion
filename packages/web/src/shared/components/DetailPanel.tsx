@@ -11,11 +11,10 @@
 // `panel` value that names nothing), failed (the API answered and this read
 // failed — a deleted id is the common case).
 
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTask } from "../hooks/use-task";
 import { useConversation } from "../hooks/use-conversations";
-import { PANEL_PARAM, panelSearch, parsePanel, type PanelTarget } from "../lib/panel";
+import { PANEL_PARAM, panelSearch, parsePanel } from "../lib/panel";
 import { TaskDetailPanel } from "./TaskDetailPanel";
 import { AcGrader } from "./AcGrader";
 import { ConversationDetail } from "./ConversationDetail";
@@ -23,38 +22,7 @@ import { ErrorState } from "./state/ErrorState";
 import { EmptyState } from "./state/EmptyState";
 import { Skeleton } from "./state/Skeleton";
 
-/** A link that opens `target` in the panel, on the screen the reader is on. */
-export function PanelLink({
-  target,
-  className,
-  children,
-  testId,
-}: {
-  target: PanelTarget;
-  className?: string;
-  children: ReactNode;
-  testId?: string;
-}): React.JSX.Element {
-  const location = useLocation();
-  return (
-    <Link
-      to={{ pathname: location.pathname, search: panelSearch(location.search, target) }}
-      className={className}
-      data-testid={testId}
-    >
-      {children}
-    </Link>
-  );
-}
-
-/** For a click handler that is not a link (RunFlow's SVG boxes). */
-export function useOpenPanel(): (target: PanelTarget) => void {
-  const location = useLocation();
-  const navigate = useNavigate();
-  return (target) => {
-    void navigate({ pathname: location.pathname, search: panelSearch(location.search, target) });
-  };
-}
+export { PanelLink, useOpenPanel } from "./PanelLink";
 
 function TaskBody({ id }: { id: string }): React.JSX.Element {
   const { task, isLoading, isError } = useTask(id);
